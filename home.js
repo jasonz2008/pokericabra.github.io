@@ -10,6 +10,11 @@
   let changeToken = 0;
   let lastVideoTrigger = null;
   const element = id => document.getElementById(id);
+  const chinese = document.documentElement.lang === 'zh-Hans';
+  const localeLink = element('locale-link');
+  const syncLocaleLink = () => {
+    if (localeLink) localeLink.href = localeLink.pathname + location.hash;
+  };
   const tabs = [...document.querySelectorAll('.game-tab')];
   const viewTabs = [...document.querySelectorAll('.media-tab')];
   const panes = {art:element('art-pane'),screenshot:element('screenshot-pane'),menu:element('menu-pane')};
@@ -32,7 +37,11 @@
     }
     const imageLink = element('image-open');
     imageLink.href = images[view].src;
-    imageLink.setAttribute('aria-label', `Enlarge ${active.name} ${active.screenshotOnly ? 'main-page screenshot' : view === 'art' ? 'artwork' : view === 'menu' ? 'menu' : 'gameplay screenshot'}`);
+    const imageName = active.screenshotOnly ? 'screenshot' : view;
+    const imageType = chinese
+      ? {art:'宣传图', screenshot:'游戏截图', menu:'菜单截图'}[imageName]
+      : {art:'artwork', screenshot:active.screenshotOnly ? 'main-page screenshot' : 'gameplay screenshot', menu:'menu'}[imageName];
+    imageLink.setAttribute('aria-label', chinese ? `放大 ${active.name} 的${imageType}` : `Enlarge ${active.name} ${imageType}`);
     if (animate && !reduced.matches) panes[view].animate([{opacity:.45,clipPath:'inset(0 2% 0 2%)'},{opacity:1,clipPath:'inset(0)'}],{duration:380,easing:'cubic-bezier(.22,1,.36,1)'});
   }
   async function selectGame(id, {updateHash=true, animate=true} = {}) {
@@ -93,10 +102,11 @@
       poster.removeAttribute('width');
       poster.removeAttribute('height');
     }
-    preview.setAttribute('aria-label', `Watch ${game.name} gameplay`);
+    const watchLabel = chinese ? `观看 ${game.name} 实机视频` : `Watch ${game.name} gameplay`;
+    preview.setAttribute('aria-label', watchLabel);
     element('preview-label').textContent = game.videoLabel;
     element('preview-duration').textContent = game.duration;
-    element('watch-gameplay').setAttribute('aria-label', `Watch ${game.name} gameplay`);
+    element('watch-gameplay').setAttribute('aria-label', watchLabel);
     panel.setAttribute('aria-labelledby', `game-tab-${id}`);
     setView(game.screenshotOnly ? 'screenshot' : view, false);
     panel.setAttribute('aria-busy', 'false');
@@ -104,6 +114,7 @@
     element('gameplay-preview').disabled = false;
     element('project-status').textContent = `${game.name}. ${game.status}.`;
     if (updateHash) history.replaceState(null, '', `#${id}`);
+    syncLocaleLink();
     if (animate && !reduced.matches) panel.animate([{opacity:.55,transform:'translateY(7px)'},{opacity:1,transform:'translateY(0)'}],{duration:420,easing:'cubic-bezier(.22,1,.36,1)'});
   }
   function moveTab(event, list) {
@@ -159,7 +170,12 @@
     lastVideoTrigger?.focus({preventScroll:true});
   });
   video?.addEventListener('error', () => {if(dialog.open) element('video-error').hidden = false;});
-  window.addEventListener('hashchange', () => {const id=location.hash.slice(1);if(byId.has(id)) selectGame(id,{updateHash:false});});
+  window.addEventListener('hashchange', () => {
+    syncLocaleLink();
+    const id = location.hash.slice(1);
+    if (byId.has(id)) selectGame(id,{updateHash:false});
+  });
+  syncLocaleLink();
   if (games.length) selectGame(byId.has(location.hash.slice(1))?location.hash.slice(1):games[0].id,{updateHash:false,animate:false});
 
   const demoFrame = document.querySelector('.annotation-demo iframe');

@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-Hans" data-type="software" data-buttons="solid" data-radius="soft">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#11181b">
+  <meta name="referrer" content="no-referrer">
+  <title>Jason Zhong — 独立游戏与创作工具</title>
+  <meta name="description" content="Jason Zhong 的独立游戏作品集。观看实机视频，浏览宣传图与游戏截图，访问商店或查看履历。">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="gaming">
+  <link rel="canonical" href="https://pokericabra.com/zh/">
+  <link rel="alternate" hreflang="en" href="https://pokericabra.com/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://pokericabra.com/zh/">
+  <meta property="og:title" content="Jason Zhong — 游戏与创作工具">
+  <meta property="og:description" content="浏览 Jason Zhong 的游戏宣传图、截图与实机视频。">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://pokericabra.com/assets/keyart/fore-of-the-dead.webp">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="/assets/brand.svg" type="image/svg+xml">
+  <link rel="preload" href="/drawply/assets/fonts/Manrope.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="/home.css?v=20261207">
+  <link rel="stylesheet" href="/assets/motion/motion.css">
+  <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+  <script defer src="/home.js?v=20261207"></script>
+  <script type="module" src="/assets/motion/motion.js"></script>
+  <script type="module" src="/assets/moments/moments.js"></script>
+  <meta name="ga4-measurement-id" content="G-4689EX3H86">
+  <link rel="stylesheet" href="/assets/analytics.css?v=20261120-1">
+  <script defer src="/assets/analytics.js?v=20261120-1"></script>
+</head>
+<body>
+<!-- THESIS: A game-showcase theater, with one real project in focus and seven choices within reach. OWN-WORLD: Charcoal, warm ivory, brass, self-hosted Manrope and the games' own artwork. STORY: Select a game, inspect art and screenshots, watch genuine footage, then visit its store or the résumé. FIRST VIEWPORT: Brand above; large description and gameplay preview left, artwork right; game thumbnails below. FORM: Cinema-program direction, candidate4, seed491b0d7a; split-theater comp chosen under the user's explicit delegation. Generated comp names, gameplay and tool claims are replaced with verified project truth. FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md -->
+<header class="nav site-header">
+  <div class="wrap header-wrap">
+    <a class="skip-link" href="#main">跳转到主要内容</a>
+    <div class="brand-group">
+      <a class="wordmark" href="/zh/" aria-label="Jason Zhong 首页">Jason Zhong<span class="brand-dot" aria-hidden="true"></span></a>
+      <a class="locale-link" id="locale-link" href="/" hreflang="en" lang="en">English</a>
+    </div>
+    <nav class="main-nav" aria-label="主导航">
+      <a class="nav-games" href="#projects" aria-current="page">游戏</a>
+      <a href="#drawply">Drawply</a>
+      <a href="/resume.html">履历（英文） <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+  <section class="hero theater section" id="projects" aria-label="游戏展示" data-enter>
+    <div class="wrap theater-wrap">
+      <div class="feature-layout" id="feature-panel" role="tabpanel" aria-labelledby="game-tab-fore-of-the-dead">
+        <div class="feature-copy hero-copy">
+          <h1 class="feature-title long-title" id="game-title" data-enter-whole>Fore of the Dead</h1>
+          <p class="game-status" id="game-status"><span aria-hidden="true"></span>Windows · 开发中</p>
+          <p class="feature-description" id="game-description">在丧尸横行的世界里挥杆。探索地图、建立据点，用高尔夫球击退挡路的丧尸。</p>
+          <div class="actions">
+            <button class="btn btn--primary" id="watch-gameplay" type="button" aria-label="观看 Fore of the Dead 实机视频"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg>观看实机视频</button>
+            <a class="btn btn--secondary" id="store-link" href="https://store.steampowered.com/app/4027440/Pokericabra/" hidden target="_blank" rel="noopener noreferrer">View on Steam<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
+          </div>
+          <button class="gameplay-preview" id="gameplay-preview" type="button" aria-label="观看 Fore of the Dead 实机视频">
+            <img id="gameplay-poster" src="/assets/projects/fore-of-the-dead-gameplay.jpg" alt="" width="1280" height="720" decoding="async">
+            <span class="preview-control"><span class="preview-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg></span><span id="preview-label">围城战实机演示</span><span id="preview-duration">0:42</span></span>
+          </button>
+        </div>
+        <div class="feature-stage hero__art" data-enter-media>
+          <div class="media-toolbar">
+            <div class="media-controls" role="tablist" aria-label="项目图片">
+              <button type="button" id="art-tab" role="tab" aria-selected="true" aria-controls="art-pane" class="media-tab is-active" data-view="art">宣传图</button>
+              <button type="button" id="screenshot-tab" role="tab" aria-selected="false" aria-controls="screenshot-pane" class="media-tab" data-view="screenshot" tabindex="-1">游戏截图</button>
+              <button type="button" id="menu-tab" role="tab" aria-selected="false" aria-controls="menu-pane" class="media-tab" data-view="menu" tabindex="-1" hidden>菜单</button>
+            </div>
+            <a class="image-open" id="image-open" href="/assets/keyart/fore-of-the-dead.webp" target="_blank" rel="noopener" aria-label="放大 Fore of the Dead 的宣传图"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg></a>
+          </div>
+          <div class="media-frame" id="media-frame">
+            <div id="art-pane" class="media-pane" role="tabpanel" aria-labelledby="art-tab"><img id="feature-artwork" src="/assets/keyart/fore-of-the-dead.webp" width="1060" height="594" alt="Fore of the Dead 概念宣传图，高尔夫球手在球洞旁迎战丧尸" fetchpriority="high" decoding="async"></div>
+            <div id="screenshot-pane" class="media-pane media-pane--gameplay" role="tabpanel" aria-labelledby="screenshot-tab" hidden><img id="feature-screenshot" src="/assets/projects/fore-of-the-dead-gameplay.jpg" width="1280" height="720" alt="Fore of the Dead 实机画面，展示球手、丧尸与击球操作" decoding="async"></div>
+            <div id="menu-pane" class="media-pane media-pane--gameplay" role="tabpanel" aria-labelledby="menu-tab" hidden><img id="feature-menu" alt="" width="1872" height="778" decoding="async"></div>
+          </div>
+        </div>
+      </div>
+      <div class="game-selector">
+        <div class="selector-heading"><p>精选游戏</p><span>选择一个项目</span></div>
+        <div class="game-rail" id="game-rail" role="tablist" aria-label="选择游戏"><button type="button" id="game-tab-fore-of-the-dead" class="game-tab is-active" role="tab" aria-selected="true" aria-controls="feature-panel" tabindex="0" data-game="fore-of-the-dead"><img src="/assets/thumbnails/fore-of-the-dead.webp" width="360" height="203" alt="" decoding="async"><span class="thumb-title">Fore of the Dead</span></button>
+<button type="button" id="game-tab-indie-game-dev-clicker" class="game-tab" role="tab" aria-selected="false" aria-controls="feature-panel" tabindex="-1" data-game="indie-game-dev-clicker"><img src="/assets/thumbnails/indie-game-dev-clicker.webp" width="360" height="203" alt="" decoding="async"><span class="thumb-title">Indie Game Dev Clicker Inc.</span></button>
+<button type="button" id="game-tab-moba-auto-battler" class="game-tab" role="tab" aria-selected="false" aria-controls="feature-panel" tabindex="-1" data-game="moba-auto-battler"><img src="/assets/thumbnails/moba-auto-battler.webp" width="360" height="203" alt="" decoding="async"><span class="thumb-title">MOBA Auto Battler</span></button>
+<button type="button" id="game-tab-pokericabra" class="game-tab" role="tab" aria-selected="false" aria-controls="feature-panel" tabindex="-1" data-game="pokericabra"><img src="/assets/thumbnails/pokericabra.webp" width="360" height="203" alt="" decoding="async"><span class="thumb-title">Pokericabra</span></button>
+<button type="button" id="game-tab-pokericabra-trainee" class="game-tab" role="tab" aria-selected="false" aria-controls="feature-panel" tabindex="-1" data-game="pokericabra-trainee"><img src="/assets/thumbnails/pokericabra-trainee.webp" width="360" height="203" alt="" decoding="async"><span class="thumb-title">Pokericabra Trainee</span></button>
+<button type="button" id="game-tab-backpack-pokeris" class="game-tab" role="tab" aria-selected="false" aria-controls="feature-panel" tabindex="-1" data-game="backpack-pokeris"><img src="/assets/thumbnails/backpack-pokeris.webp?v=de0588e4cbce" width="360" height="203" alt="" decoding="async"><span class="thumb-title">BackPack Pokeris</span></button>
+<button type="button" id="game-tab-one-more-game" class="game-tab" role="tab" aria-selected="false" aria-controls="feature-panel" tabindex="-1" data-game="one-more-game"><img src="/assets/thumbnails/one-more-game.webp" width="360" height="203" alt="" decoding="async"><span class="thumb-title">One More Game</span></button></div>
+      </div>
+      <p class="sr-only" id="project-status" role="status" aria-live="polite"></p>
+    </div>
+  </section>
+  <section class="tool-section section" id="drawply" aria-labelledby="drawply-title" data-moment="word-highlight">
+    <div class="wrap tool-wrap">
+      <div class="tool-layout">
+        <div class="tool-copy">
+          <h2 id="drawply-title"><img src="/drawply/assets/mark.svg" width="48" height="48" alt="">Drawply</h2>
+          <p class="tool-lead">直接在结果上标注，<br>在同一段对话里继续修改。</p>
+          <p>直接在 AI 生成的结果上标注反馈，并在同一段对话里继续调整。Drawply 是一款免费开源工具，适用于支持内嵌可视化的 Codex 环境。</p>
+          <div class="actions"><a class="btn btn--primary" href="/drawply/#download">获取 Drawply<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a><a class="btn btn--secondary" href="/drawply/">关于 Drawply</a></div>
+        </div>
+        <div class="annotation-demo">
+          <iframe src="/drawply/demo.html" data-mobile-src="/drawply/demo-mobile.html" title="试用 Drawply：在图像上标注" loading="lazy" sandbox="allow-scripts allow-downloads"></iframe>
+          <p>试着画几笔。标注只会保留在此演示中。</p>
+        </div>
+      </div>
+      <div class="resume-teaser">
+        <div><h3>履历（英文）</h3><p class="mo-wh__text">项目与产品经理，在数字产品与研究领域拥有 <strong>7 年以上经验</strong>。</p></div>
+        <div class="resume-actions"><a class="link" href="/resume.html">查看英文履历<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a><a class="link secondary-link" href="/assets/Jason-Zhong-Resume.pdf" download>下载英文履历 PDF</a></div>
+      </div>
+    </div>
+  </section>
+  <noscript><section class="wrap no-script"><h2>全部游戏</h2><p>查看游戏视频、截图或商店页面。</p><ul><li><strong>Fore of the Dead</strong> — <a href="/assets/videos/fore-of-the-dead.mp4?v=bcabd15d51e1">观看实机视频</a> · <a href="/assets/projects/fore-of-the-dead-gameplay.jpg">查看截图</a></li><li><strong>Indie Game Dev Clicker Inc.</strong> — <a href="/assets/videos/indie-game-dev-clicker.mp4?v=ce6e735efd1f">观看实机视频</a> · <a href="/assets/projects/indie-game-dev-clicker.jpg">查看截图</a></li><li><strong>MOBA Auto Battler</strong> — <a href="/assets/videos/moba-auto-battler.mp4?v=0fd48cb4801f">观看实机视频</a> · <a href="/assets/projects/moba-auto-battler-battlefield.png">查看截图</a></li><li><strong>Pokericabra</strong> — <a href="/assets/videos/pokericabra.mp4">观看实机视频</a> · <a href="/assets/projects/pokericabra-pc.jpg">查看截图</a> · <a href="https://store.steampowered.com/app/4027440/Pokericabra/">在 Steam 上查看</a></li><li><strong>Pokericabra Trainee</strong> — <a href="/assets/videos/pokericabra-trainee.mp4?v=f1dbe486ae7a">观看实机视频</a> · <a href="/assets/projects/pokericabra-trainee-menu-overview.png">查看菜单</a> · <a href="https://play.google.com/store/apps/details?id=com.pokericabra.trainee">Google Play</a></li><li><strong>BackPack Pokeris</strong> — <a href="/assets/projects/backpack-pokeris-main.jpg">查看截图</a></li><li><strong>One More Game</strong> — <a href="/assets/videos/one-more-game.mp4">观看实机视频</a> · <a href="/assets/projects/one-more-game-match-feed.jpg">查看截图</a></li></ul></section></noscript>
+</main>
+<footer class="site-footer"><div class="wrap footer-wrap"><p>Jason Zhong<span>独立游戏与创作工具</span></p><div class="footer-links"><button class="analytics-settings" type="button" data-analytics-settings>分析设置</button><a href="/resume.html">履历（英文）</a><a href="/drawply/">Drawply</a><a href="https://github.com/jasonz2008/drawply" target="_blank" rel="noopener noreferrer">Drawply 源代码</a></div><div class="legal-links"><a href="/website-privacy.html">网站隐私政策</a><span>Pokericabra</span><a href="/privacy-policy.html">隐私政策</a><a href="/terms-of-service.html">服务条款</a><a href="/delete-data.html">删除数据</a><span>Drawply</span><a href="/drawply/privacy.html">隐私政策</a><a href="/drawply/terms.html">服务条款</a><a href="/drawply/license.html">MIT 许可证</a></div><p class="independent-note">Drawply 是独立项目，与 OpenAI 无关联，也未获得其认可。</p></div></footer>
+<dialog id="video-dialog" aria-labelledby="video-title">
+  <div class="video-heading"><h2 id="video-title">Fore of the Dead · 围城战实机演示</h2><button class="icon-button" id="close-video" type="button" aria-label="关闭实机视频" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+  <video id="demo-video" controls playsinline preload="none"></video>
+  <div class="video-details"><p id="video-note"></p><a id="video-file" href="/assets/videos/fore-of-the-dead.mp4?v=bcabd15d51e1" target="_blank" rel="noopener">打开视频文件</a></div>
+  <p id="video-error" role="alert" hidden>视频加载失败。你可以通过上方链接打开视频文件。</p>
+</dialog>
+<script id="portfolio-data" type="application/json">[
+  {
+    "id": "fore-of-the-dead",
+    "name": "Fore of the Dead",
+    "status": "Windows · 开发中",
+    "description": "在丧尸横行的世界里挥杆。探索地图、建立据点，用高尔夫球击退挡路的丧尸。",
+    "art": "/assets/keyart/fore-of-the-dead.webp",
+    "artAlt": "Fore of the Dead 概念宣传图，高尔夫球手在球洞旁迎战丧尸",
+    "screenshot": "/assets/projects/fore-of-the-dead-gameplay.jpg",
+    "screenshotAlt": "Fore of the Dead 实机画面，展示球手、丧尸与击球操作",
+    "shotWidth": 1280,
+    "shotHeight": 720,
+    "video": "/assets/videos/fore-of-the-dead.mp4?v=bcabd15d51e1",
+    "duration": "0:42",
+    "videoLabel": "围城战实机演示",
+    "videoNote": "开发版本。用高尔夫球迎战不断涌来的丧尸。",
+    "store": null,
+    "storeLabel": null
+  },
+  {
+    "id": "indie-game-dev-clicker",
+    "name": "Indie Game Dev Clicker Inc.",
+    "status": "Windows · 开发中",
+    "description": "从第一个点子开始，打造自己的游戏工作室。开发游戏、组建团队，为下一款作品扩建办公室。",
+    "art": "/assets/keyart/indie-game-dev-clicker.webp",
+    "artAlt": "Indie Game Dev Clicker Inc. 的金色键盘宣传图",
+    "screenshot": "/assets/projects/indie-game-dev-clicker.jpg",
+    "screenshotAlt": "工作室实机画面，展示 3D 车库、键盘与项目管理界面",
+    "shotWidth": 1280,
+    "shotHeight": 732,
+    "video": "/assets/videos/indie-game-dev-clicker.mp4?v=ce6e735efd1f",
+    "duration": "1:04",
+    "videoLabel": "开发预告",
+    "videoNote": "游戏工作室经营模拟，仍在开发中。",
+    "store": null,
+    "storeLabel": null
+  },
+  {
+    "id": "moba-auto-battler",
+    "name": "MOBA Auto Battler",
+    "status": "Windows · 原型",
+    "description": "组建队伍，掌握各路战况。招募英雄、提升能力并搭配装备，在像素战场上展开 5 对 5 对决。",
+    "art": "/assets/keyart/moba-auto-battler.webp",
+    "artAlt": "五位英雄站在林间河道战场的 MOBA Auto Battler 宣传图",
+    "screenshot": "/assets/projects/moba-auto-battler-battlefield.png",
+    "screenshotAlt": "MOBA Auto Battler 实机战场，展示双方队伍、河道、技能与小地图",
+    "shotWidth": 1920,
+    "shotHeight": 1080,
+    "video": "/assets/videos/moba-auto-battler.mp4?v=0fd48cb4801f",
+    "duration": "1:38",
+    "videoLabel": "实机展示",
+    "videoNote": "游戏玩法和界面仍在开发中。",
+    "store": null,
+    "storeLabel": null
+  },
+  {
+    "id": "pokericabra",
+    "name": "Pokericabra",
+    "status": "Windows · Steam 试玩版已上线",
+    "description": "结合落块与扑克牌型的 Roguelike 游戏。堆叠卡牌、组成牌型，每局构筑一副新的牌组。",
+    "art": "/assets/keyart/pokericabra.webp",
+    "artAlt": "Pokericabra 森林宣传图，画面有木质标题、小熊猫、卡牌和史莱姆",
+    "screenshot": "/assets/projects/pokericabra-pc.jpg",
+    "screenshotAlt": "Pokericabra 卡牌战斗画面，展示怪物、下落卡牌与牌组技能",
+    "shotWidth": 1280,
+    "shotHeight": 720,
+    "video": "/assets/videos/pokericabra.mp4",
+    "duration": "0:29",
+    "videoLabel": "实机预告",
+    "videoNote": "",
+    "store": "https://store.steampowered.com/app/4027440/Pokericabra/",
+    "storeLabel": "在 Steam 上查看"
+  },
+  {
+    "id": "pokericabra-trainee",
+    "name": "Pokericabra Trainee",
+    "status": "Android · 已在 Google Play 上线",
+    "description": "一款轻巧的扑克益智游戏。落下卡牌、组成牌型并消除，救出小生物，解锁更多挑战。",
+    "art": "/assets/keyart/pokericabra-trainee.webp",
+    "artAlt": "Pokericabra Trainee 森林宣传图，画面有小生物和扑克牌",
+    "menu": "/assets/projects/pokericabra-trainee-menu-overview.png",
+    "menuAlt": "Pokericabra Trainee 五屏菜单总览，依次展示模式、准备、收藏、商店和设置",
+    "video": "/assets/videos/pokericabra-trainee.mp4?v=f1dbe486ae7a",
+    "duration": "0:30",
+    "videoLabel": "实机预告",
+    "videoNote": "",
+    "store": "https://play.google.com/store/apps/details?id=com.pokericabra.trainee",
+    "storeLabel": "Google Play",
+    "menuWidth": 1872,
+    "menuHeight": 778
+  },
+  {
+    "id": "backpack-pokeris",
+    "name": "BackPack Pokeris",
+    "status": "开发中",
+    "description": "每个背包格子都关系到下一场战斗。摆放装备、组成牌型，迎战接连出现的怪物。",
+    "art": "/assets/projects/backpack-pokeris-main.jpg",
+    "artAlt": "BackPack Pokeris 默认首页与露珠草甸关卡地图",
+    "screenshot": "/assets/projects/backpack-pokeris-main.jpg",
+    "screenshotAlt": "BackPack Pokeris 默认首页，展示露珠草甸与第 1 关",
+    "shotWidth": 720,
+    "shotHeight": 1280,
+    "video": null,
+    "duration": null,
+    "videoLabel": null,
+    "videoNote": null,
+    "store": null,
+    "storeLabel": null,
+    "screenshotOnly": true,
+    "thumbnail": "/assets/thumbnails/backpack-pokeris.webp?v=de0588e4cbce"
+  },
+  {
+    "id": "one-more-game",
+    "name": "One More Game",
+    "status": "浏览器 · 开发中",
+    "description": "从一场比赛开始你的电竞生涯。训练选手、寻找队伍，在迈向冠军的每一场比赛中做出选择。",
+    "art": "/assets/keyart/one-more-game.webp",
+    "artAlt": "One More Game 像素宣传图，选手正在电竞舞台上做赛前准备",
+    "screenshot": "/assets/projects/one-more-game-match-feed.jpg",
+    "screenshotAlt": "电竞生涯实机界面，展示实时战况、选手成长、赛程和联赛排名",
+    "shotWidth": 1585,
+    "shotHeight": 992,
+    "video": "/assets/videos/one-more-game.mp4",
+    "duration": "1:24",
+    "videoLabel": "比赛与选手成长",
+    "videoNote": "电竞生涯模拟，仍在开发中。",
+    "store": null,
+    "storeLabel": null
+  }
+]</script>
+<aside id="site-analytics-consent" class="analytics-consent" aria-labelledby="analytics-consent-title" aria-describedby="analytics-consent-description" hidden>
+  <h2 id="analytics-consent-title">可选的网站分析</h2>
+  <p id="analytics-consent-description">允许 Google Analytics 统计网站访问、实机视频观看和下载次数，帮助我了解访客对哪些游戏感兴趣。</p>
+  <a class="analytics-privacy" href="/website-privacy.html">网站隐私政策</a>
+  <div class="analytics-actions"><button type="button" data-analytics-consent="denied">不了，谢谢</button><button type="button" data-analytics-consent="granted">允许分析</button></div>
+</aside>
+</body>
+</html>
