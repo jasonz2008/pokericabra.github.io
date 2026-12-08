@@ -2004,23 +2004,23 @@ button:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline:
 .lm-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 9px; }
 .lm-heading h3 { color: #edf8fc; font: 700 15px/1.3 var(--body); }
 .lm-heading time { color: #a9c7d2; font: 11px/1 var(--data); font-variant-numeric: tabular-nums; }
-.lm-map { display:block; width:min(100%,320px); height:auto; aspect-ratio:1; margin-inline:auto; overflow:hidden; border:1px solid #496067; border-radius:4px; background:#0b191e; }
-.lm-building { stroke:#15252b; stroke-width:1.15; stroke-linejoin:round; }
-.lm-building.home { fill:#70c6ce; }
-.lm-building.away { fill:#df90a0; }
-.lm-building.is-ruin { fill:#777867; stroke:#384139; }
+.lm-map { display:block; width:min(100%,320px); height:auto; aspect-ratio:1; margin-inline:auto; overflow:hidden; background:#071720; border-radius:4px; }
+.lm-building { fill:currentColor; stroke:#0b1c25; stroke-width:1.15; stroke-linejoin:round; }
+.lm-building.home { color:#79c6d1; }
+.lm-building.away { color:#e89ba2; }
+.lm-building.is-ruin { fill:#627580; stroke:#1a303b; }
 .lm-pits { fill:transparent; }
 .lm-route { fill:none; stroke-width:1.55; stroke-dasharray:4 2; opacity:.84; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
 .lm-route.home { stroke:#93f5ff; }
 .lm-route.away { stroke:#ffafbe; }
 .lm-route.is-channel { stroke-dasharray:1 3.5; opacity:.65; }
-.lm-leader { fill:none; stroke:#eef3de; stroke-width:.85; opacity:.72; pointer-events:none; }
+.lm-leader { fill:none; stroke:#b5cdd6; stroke-width:.85; opacity:.72; pointer-events:none; }
 .lm-unit { transform: translate(var(--lm-x),var(--lm-y)); transition: transform .35s cubic-bezier(.2,.7,.2,1),opacity .2s; }
 .lm-unit-body { stroke-width: 1.5; }
-.lm-unit.home .lm-unit-body { fill: #0a5868; stroke: #75faff; }
-.lm-unit.away .lm-unit-body { fill: #762b41; stroke: #ff9bad; }
-.lm-unit-number { fill: #fff; font: 800 9px var(--body); text-anchor: middle; paint-order: stroke; stroke: #05202a; stroke-width: 1; }
-.lm-player-ring { fill: none; stroke: #f2e4b2; stroke-width: 1; opacity: 0; }
+.lm-unit.home .lm-unit-body { fill: #104552; stroke: #20e6ec; }
+.lm-unit.away .lm-unit-body { fill: #532c39; stroke: #f18e94; }
+.lm-unit-number { fill: #f4f8fa; font: 700 10px var(--data); text-anchor: middle; }
+.lm-player-ring { fill: none; stroke: #e2f5f9; stroke-width: 1.3; opacity: 0; }
 .lm-unit.is-player .lm-player-ring { opacity: 1; }
 .lm-dead-cross { display: none; fill: none; stroke: #f8d7da; stroke-width: 2; }
 .lm-unit.is-dead .lm-unit-body { fill: #19222a; stroke: #91a6af; opacity: .55; }
@@ -15692,123 +15692,86 @@ button { position: relative; }
   root.MinimapLayout = {point, route, along, structures};
 })(globalThis);
 </script>
-<script>/* Original map artwork. Coordinates are in the minimap's 256 × 256 world.
-   This layer has no match state. Towers, objectives and heroes are live overlays. */
+<script>/* The broadcast's static field. All coordinates share MinimapLayout's 256-unit board. */
 (function (root) {
   'use strict';
 
-  const boundary = 'M13 5 47 4 71 6 95 4 132 5 158 3 194 5 224 4 244 7 251 15 250 39 253 69 251 96 253 128 251 157 253 187 250 213 251 239 242 249 214 251 189 249 161 252 132 250 100 252 72 249 42 251 16 249 6 241 6 218 4 189 6 158 4 128 6 98 4 71 6 43 5 17Z';
+  const frame = 'M10 3H246L253 10V246L246 253H10L3 246V10Z';
+  const topLane = 'M28 228Q22 211 22 192V117L24 72Q24 46 35 36Q47 22 74 22L147 20H193Q214 20 228 28';
+  const middleLane = 'M28 228 66 191 98 158 128 128 158 98 191 65 228 28';
+  const river = 'M4 12 25 20 42 34Q49 40 55 51L67 66 81 73Q90 77 99 94L108 106 120 114 133 132 141 145 156 154Q167 160 174 174L182 189 200 201 210 216 237 235 252 246';
+  const trails = 'M24 101 41 97 54 102 68 109 79 101 96 94 M22 134 38 137 53 132 75 132 87 136 98 146 93 163 M41 97 43 87 46 75 52 51 M65 231 67 215 83 203 91 197 87 186 82 177 M103 232 103 218 112 203 134 185 148 186 160 184 168 169 M134 185 125 168 118 139 M166 234 180 210 185 200 182 189';
 
-  // The two flanks share their gameplay footprint; the mid road cuts both forests.
-  const outerRoad = 'M24 231 Q17 209 19 185 L18 150 Q16 126 19 105 L19 76 Q19 56 24 45 Q29 31 45 23 Q58 17 80 17 L112 17 Q132 15 155 17 L190 17 Q211 18 231 24 L227 32 Q207 26 187 25 L150 24 Q130 22 110 24 L77 25 Q51 25 39 37 Q29 47 28 66 L27 100 Q24 125 26 149 L26 184 Q25 207 32 225Z';
-  const midRoad = 'M24 226 Q44 202 66 181 L111 137 Q121 128 128 121 L183 67 Q201 49 226 24 L233 30 Q211 53 189 76 L138 126 Q129 133 120 143 L75 188 Q51 212 31 233Z';
-  const river = 'M4 -3 C19 6 29 24 47 37 S62 59 77 71 C87 79 93 92 106 103 S120 115 128 128 C137 142 150 148 162 163 S176 188 191 198 C209 210 214 223 231 235 L260 262';
-  const highlands = [
-    {rim:'M36 53 44 43 50 46 52 55 60 62 59 69 53 71 45 65 38 65 35 60Z', top:'M37 54 44 45 48 47 50 56 57 62 56 66 51 66 43 61 38 61Z'},
-    {rim:'M33 79 42 75 50 80 58 89 65 92 67 99 61 104 55 99 49 98 46 90 36 88Z', top:'M35 80 42 77 48 82 55 90 63 94 64 97 60 99 54 95 48 95 44 87 36 85Z'},
-    {rim:'M37 111 47 107 56 112 62 111 70 117 65 124 55 125 51 131 41 132 34 125Z', top:'M39 112 46 109 55 114 62 113 67 117 62 121 53 121 49 127 42 128 36 124Z'},
-    {rim:'M75 110 83 103 92 105 99 113 109 116 107 124 97 128 89 123 81 123 77 117Z', top:'M78 111 84 106 90 107 97 116 105 118 104 121 98 123 88 119 82 120Z'},
-    {rim:'M38 146 48 140 54 142 64 136 71 139 71 146 63 151 59 160 49 165 40 163 36 158Z', top:'M40 146 48 143 55 145 65 139 69 141 68 145 60 150 56 157 49 161 41 160 38 156Z'},
-    {rim:'M33 174 39 171 48 174 48 180 43 185 44 190 38 197 33 195Z', top:'M34 175 40 173 45 176 45 179 40 184 41 189 36 193 34 192Z'},
-    {rim:'M65 214 72 203 83 202 90 196 96 199 96 205 87 211 83 219 71 221Z', top:'M68 214 74 206 84 205 91 199 94 201 94 204 84 209 81 215 72 218Z'},
-    {rim:'M94 186 101 175 111 174 119 164 126 165 127 174 120 180 117 189 105 193 97 191Z', top:'M97 186 103 178 113 177 120 167 124 168 124 173 116 179 114 186 105 190 99 189Z'},
-    {rim:'M116 210 121 203 134 199 139 191 146 193 149 200 143 207 134 209 128 216 120 217Z', top:'M119 210 123 205 136 202 140 194 144 195 146 199 141 203 132 206 126 212 121 214Z'},
-    {rim:'M139 178 145 168 152 169 154 175 150 182 151 188 144 189 137 185Z', top:'M141 178 146 171 150 172 151 175 147 182 148 185 144 186 140 183Z'},
-    {rim:'M162 215 166 207 174 204 180 200 188 203 191 209 185 214 183 219 173 221 166 220Z', top:'M165 215 169 210 176 207 180 203 186 205 188 209 182 212 180 216 173 218 168 218Z'}
+  // Each pair describes the footprint and a short lit ridge on its upper edge.
+  const jungle = [
+    ['M36 55 42 46 49 48 54 58 63 63 62 69 55 73 46 66 37 66Z','M36 55 42 46 48 48'],
+    ['M32 82 41 77 49 81 58 90 65 94 61 101 53 98 46 89 34 89Z','M32 82 41 77 48 81'],
+    ['M32 112 45 106 54 112 62 110 70 117 65 124 55 125 48 132 35 129Z','M32 112 45 106 53 111'],
+    ['M74 112 81 105 89 105 99 115 108 117 105 125 95 128 86 123 79 122Z','M74 112 81 105 89 105'],
+    ['M35 148 46 141 54 143 65 136 73 139 70 148 62 152 57 162 44 168 35 162Z','M35 148 46 141 54 143 65 136'],
+    ['M32 175 39 171 47 174 48 181 42 187 40 196 33 199Z','M32 175 39 171 46 174'],
+    ['M68 212 76 203 85 199 91 194 96 199 96 205 87 212 82 219 69 221Z','M68 212 76 203 85 199'],
+    ['M96 183 104 173 113 172 120 163 129 165 126 176 119 182 116 189 105 192 97 190Z','M96 183 104 173 113 172 120 163'],
+    ['M116 211 123 201 133 198 140 190 147 193 149 201 141 208 134 210 127 216 117 217Z','M116 211 123 201 133 198 140 190'],
+    ['M160 215 167 207 177 203 181 199 188 203 192 209 185 215 181 220 168 222Z','M160 215 167 207 177 203']
   ];
 
-  function forest(x, y, scale) {
-    return '<use href="#ommt-grove" transform="translate(' + x + ' ' + y + ') scale(' + scale + ')"/>';
-  }
-  const groves = [
-    [43,54,.8],[51,61,.72],[42,82,.72],[56,94,.72],[44,118,.96],[57,117,.65],
-    [85,112,.84],[96,118,.7],[46,151,.84],[58,145,.71],[39,178,.72],
-    [77,209,.8],[104,182,.83],[115,176,.65],[126,207,.83],[141,199,.7],
-    [146,178,.7],[174,212,.83],[183,208,.65],
-  ];
-  const trails = 'M25 70 Q37 68 48 74 T69 87 M25 101 Q34 94 46 100 T69 110 L79 101 M26 137 Q40 140 54 133 T78 131 Q91 136 98 146 M31 198 Q50 189 59 173 T80 154 L92 156 M57 223 Q57 209 67 201 T78 186 L83 177 M101 228 Q103 211 112 203 T128 188 Q136 182 135 170 L133 155 M149 230 Q147 216 157 204 T161 185 M179 227 Q190 221 197 212';
-  const camps = [[41,97],[75,132],[91,197],[134,185],[152,214]];
-  const riverReeds = [[60,58,-43],[76,70,-37],[107,107,-45],[139,143,-38],[182,192,-38],[202,207,-43]];
-
-  function mirrored(markup) {
+  function mirror(markup) {
     return markup + '<g transform="rotate(180 128 128)">' + markup + '</g>';
   }
-  function stones(path, edge, dirt) {
-    return '<path d="' + path + '" fill="' + dirt + '" stroke="' + edge + '" stroke-width="1.4" stroke-linejoin="round"/>';
-  }
-  function base(x, y, angle, accent) {
-    return `<g transform="translate(${x} ${y}) rotate(${angle})">
-      <path d="M-19-13-13-21 4-20 18-12 21 2 15 14 6 20-12 20-20 12Z" fill="#192c30" stroke="#56605b" stroke-width="2"/>
-      <path d="M-14-9-8-14 6-14 13-7 14 5 7 13-8 14-15 7Z" fill="#304740" stroke="#596960"/>
-      <path d="M-13-21-16-15m-3 5-1 15m8 16 16-1m7-3 6-6" fill="none" stroke="#9a9a7e" stroke-width="2.4"/>
-      <path d="m0-8 8 8-8 8-8-8Z" fill="#192d32" stroke="${accent}" stroke-width="1.1"/>
-      <path d="m0-4 4 4-4 4-4-4Z" fill="${accent}" opacity=".65"/>
-    </g>`;
-  }
-  function pit(x, y, rotation, tint) {
-    // A low rock lip leaves an opening to the river. The dark floor denotes terrain.
-    return `<g transform="translate(${x} ${y}) rotate(${rotation})">
-      <path d="M11 4 6 11-4 12-13 6-15-4-11-12-2-16 7-13 13-6 9-2 5-8-2-10-8-7-10-1-7 5-1 7 5 5 7 2Z" fill="#202f34"/>
-      <path d="M-11 4-12-3-8-10 0-12 7-8 9-3 5 2-1 7-7 6Z" fill="${tint}"/>
-      <path d="M9 5 5 10-4 11-12 5-14-3-10-11-2-15 7-12 12-6 9-3 5-8-2-10-8-7-10-1-7 5-1 7 5 5Z" fill="#526461" stroke="#233936" stroke-width=".75"/>
-      <path d="m-12-4 4-6 6-3 7 2m-17 13 2 3 5 3" fill="none" stroke="#889087" stroke-width="1.2"/>
-    </g>`;
-  }
-  const ridgeArtwork = highlands.map(ridge =>
-    '<path d="' + ridge.rim + '" fill="#152a29" stroke="#1e3430" stroke-width="2"/>' +
-    '<path d="' + ridge.rim + '" fill="#38463e"/>' +
-    '<path d="' + ridge.top + '" fill="#3a5745" stroke="#54654e" stroke-width=".7"/>'
-  ).join('');
-  const campArtwork = camps.map(([x,y]) =>
-    `<g transform="translate(${x} ${y})"><ellipse rx="4.7" ry="3.2" fill="#28382d" stroke="#677155" stroke-width=".7"/><path d="m-2 1 1.4-2.3 1.4 1.5 1.5-.7" fill="none" stroke="#999674" stroke-width=".9"/></g>`
-  ).join('');
-  const terrain = `
-    <defs>
-      <clipPath id="ommt-border"><path d="${boundary}"/></clipPath>
-      <linearGradient id="ommt-earth" x2=".8" y2="1" gradientUnits="objectBoundingBox">
-        <stop stop-color="#334e43"/><stop offset=".5" stop-color="#293f36"/><stop offset="1" stop-color="#394b3c"/>
-      </linearGradient>
-      <linearGradient id="ommt-water" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
-        <stop stop-color="#326668"/><stop offset=".52" stop-color="#36777e"/><stop offset="1" stop-color="#26555d"/>
-      </linearGradient>
-      <g id="ommt-pine">
-        <path d="m.6-5.8 2.7 3.7-.8.1 2.1 2.5-1 .3 1.6 2.1L.4 4.2-4.5 3l1.7-2.1-1.2-.2 2.2-2.5-.9.1Z" fill="#172e2a"/>
-        <path d="m0-6 2.1 3.2-.8.4 2 2.2-1 .2L4 2.3-.2 3.5-4 2.3l1.8-2.1-1.2-.2 2-2.3-.8-.2Z" fill="#285043"/>
-        <path d="m0-6-.1 2.5-1.6 1.3 1.2.1-.3 1.1-2.3 1.4 2.3-.5-.2 1.2-2.6 1 3.4-.4.6-3.4Z" fill="#4c7154"/>
-      </g>
-      <g id="ommt-grove"><use href="#ommt-pine" transform="translate(-3 1) scale(.85)"/><use href="#ommt-pine" transform="translate(1 -2)"/><use href="#ommt-pine" transform="translate(4 2) scale(.82)"/></g>
-    </defs>
-    <g clip-path="url(#ommt-border)" aria-hidden="true" pointer-events="none">
-      <path d="${boundary}" fill="url(#ommt-earth)"/>
-      ${mirrored('<path d="M9 24 15 13 37 9 78 12 60 15 38 16 21 30 13 65 10 104 6 126Z" fill="#1b332d"/><path d="m10 37 5-15 11-8 18-2m-37 73 4-25" fill="none" stroke="#53634f" stroke-width="2"/>')}
-      ${mirrored('<path d="'+trails+'" fill="none" stroke="#4b5a45" stroke-width="4.3" stroke-linecap="round"/><path d="'+trails+'" fill="none" stroke="#617058" opacity=".44" stroke-width="1.2"/>')}
-      ${mirrored(ridgeArtwork)}
-      ${groves.map(([x,y,s])=>forest(x,y,s)+forest(256-x,256-y,s)).join('')}
-      ${mirrored(campArtwork)}
-      <path d="${river}" fill="none" stroke="#1d3635" stroke-width="15"/>
-      <path d="${river}" fill="none" stroke="#657866" stroke-width="12.8"/>
-      <path d="${river}" fill="none" stroke="url(#ommt-water)" stroke-width="10.8"/>
-      <path d="m35 26 9 8 8 6m10 18 9 9m34 34 10 8m31 41 11 9m42 46 10 10" fill="none" stroke="#8bb2a5" stroke-width=".85" opacity=".65"/>
-      ${riverReeds.map(([x,y,r])=>`<path transform="translate(${x} ${y}) rotate(${r})" d="m-5 2 2-4 .3 2.4 2-4 .5 3.3 2-3 .3 3 2-1.7L4 3Z" fill="#627747" stroke="#304c39" stroke-width=".6"/>`).join('')}
-      ${pit(88,87,-32,'#41475a')}${pit(168,169,147,'#534b37')}
-      <g transform="translate(87 85)" fill="none" stroke="#c2b3ce" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M2.8 4.7C-.5 6.8-5 4.6-5 .9c0-2.6 2.2-4.7 4.5-4.7 2.1 0 3.3 1.5 2.8 3.1L.2.7c-1.5.6-1.4 2 .2 2.8" stroke-width="1.45"/>
-        <path d="m.2-3.7-.9-2.7L1.5-5l2.6-1.1-.5 2.5L5-1.8 3.4-.3l-2-1.3Z" fill="#c2b3ce" stroke-width=".6"/>
-      </g>
-      <g transform="translate(168 168)" stroke-linejoin="round">
-        <path d="M-5 4.7-3.2.8-4.1-2.6l3.2 1.1L4.8-6l-.9 5L1.2.4l.2 2.5-3.4-.4Z" fill="#c2a479" stroke="#d2b58e" stroke-width=".65"/>
-        <path d="m-2.3 1.1 5.1-4.5M-.2-.1l1.4.5" fill="none" stroke="#785d42" stroke-width=".65"/>
-      </g>
-      ${mirrored(stones(outerRoad,'#353e34','#a09974'))}
-      ${stones(midRoad,'#3b4439','#aca17e')}
-      ${mirrored('<path d="M22 181q-3-37 0-76l1-32q0-29 19-42 15-10 43-10l48-1" fill="none" stroke="#c1b491" stroke-width=".85" opacity=".8"/>')}
-      <path d="m57 201 29-30m18-17 15-15m21-21 31-30 29-28" fill="none" stroke="#c3b693" stroke-width=".8" opacity=".8"/>
-      <g fill="none" stroke="#776f59" stroke-width="1.1"><path d="m117 135 5 5m-2-8 5 5m-2-8 5 5m-2-8 5 5m-2-8 5 5m-2-8 5 5"/></g>
-      ${base(28,228,0,'#64aeb6')}${base(228,28,180,'#c38088')}
-    </g>
-    <path d="${boundary}" fill="none" stroke="#506257" stroke-width="1.4" aria-hidden="true" pointer-events="none"/>`;
 
-  root.MinimapTerrain = Object.freeze({render: () => terrain});
+  function lane(path) {
+    return `<g fill="none" stroke-linejoin="round" stroke-linecap="round">
+      <path d="${path}" stroke="#0a1a23" stroke-width="9.2"/>
+      <path d="${path}" stroke="#68828c" stroke-width="6.5"/>
+      <path d="${path}" stroke="#4c6571" stroke-width="4.4"/>
+    </g>`;
+  }
+
+  function base(x, y, turn, accent) {
+    return `<g transform="translate(${x} ${y}) rotate(${turn})">
+      <path d="M-19-13-12-20H2L18-7 20 0 5 17-1 20H-13L-20 13Z" fill="#142b36" stroke="#5b7682" stroke-width="1.1"/>
+      <path d="m-17 6 1-17 6-6H2l9 7m6 12-14 14" fill="none" stroke="${accent}" stroke-width="1.6"/>
+      <path d="m-11-4 8-8 13 7 1 7-10 10-11-8Z" fill="#0a1a24" stroke="#415d69"/>
+    </g>`;
+  }
+
+  function pit(x, y, rotation, accent) {
+    return `<g transform="translate(${x} ${y}) rotate(${rotation})">
+      <path d="m12 4-6 8-12 1-9-8-1-11 8-9 12-1 9 7-3 3-8-5-8 1-6 6 1 8 6 5 8-1 6-7Z" fill="#314854" stroke="#58717a" stroke-width=".8"/>
+      <path d="M10 1 4 8-4 9-11 4-12-4-6-11 3-12 10-7Z" fill="#0b1c27"/>
+      <path d="m-13-6 7-8 9-1" fill="none" stroke="${accent}" stroke-width="1.5"/>
+    </g>`;
+  }
+
+  const field = `
+    <defs><clipPath id="ommt-field"><path d="${frame}"/></clipPath></defs>
+    <g clip-path="url(#ommt-field)" pointer-events="none" aria-hidden="true">
+      <path d="${frame}" fill="#112630"/>
+      ${mirror('<path d="M5 19 19 7H71L54 12 37 18 18 37 13 60 7 79Z" fill="#18313a"/>')}
+      ${mirror('<path d="'+trails+'" fill="none" stroke="#29404b" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>')}
+      ${mirror(jungle.map(([face,edge]) => `<path d="${face}" fill="#233c45" stroke="#0a2029" stroke-width="1.7"/><path d="${edge}" fill="none" stroke="#41606a" stroke-width="1.25"/>`).join(''))}
+      ${mirror([[41,97],[75,132],[91,197],[134,185]].map(([x,y]) =>
+        `<g transform="translate(${x} ${y})"><path d="m-4 0 2-3h4l2 3-2 3h-4Z" fill="#132a35" stroke="#536b76" stroke-width=".9"/><circle r="1" fill="#92a9b2"/></g>`).join(''))}
+      <path d="${river}" fill="none" stroke="#466b79" stroke-width="12.5" stroke-linejoin="round"/>
+      <path d="${river}" fill="none" stroke="#184759" stroke-width="10.4" stroke-linejoin="round"/>
+      <path d="m27 23 12 9m25 29 6 7 8 4m25 29 7 7 7 4m23 30 6 6 8 5m25 35 5 6 8 5m15 15 14 11" fill="none" stroke="#458494" stroke-width=".95"/>
+      ${pit(88,87,-32,'#bfa1e7')}${pit(168,169,148,'#20dce5')}
+      ${mirror(lane(topLane))}${lane(middleLane)}
+      <path d="m117 132 8 8m7-23 8 8" fill="none" stroke="#91a9b1" stroke-width="1.7"/>
+      ${base(28,228,0,'#20e6ec')}${base(228,28,180,'#f18e94')}
+    </g>
+    <path d="${frame}" fill="none" stroke="#315362" stroke-width="1"/>
+    <path d="M3 29V10l7-7h18m200 250h18l7-7v-18" fill="none" stroke="#4a9aa9" stroke-width="1.3"/>`;
+
+  // Use the scoreboard's artwork so the pit and counter always depict the same objective.
+  function objective(x, y, color, glyph) {
+    return `<g transform="translate(${x - 6} ${y - 6}) scale(.5)" fill="none" stroke="${color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" pointer-events="none">${glyph || ''}</g>`;
+  }
+  function render(glyphs = {}) {
+    return field + objective(88,87,'#bfa1e7',glyphs.baron) + objective(168,169,'#20dce5',glyphs.dragon);
+  }
+  root.MinimapTerrain = Object.freeze({render});
 })(globalThis);
 </script>
 <script>/* Live match overlays for the minimap. Terrain and battlefield coordinates live in their own modules. */
@@ -15920,8 +15883,8 @@ button { position: relative; }
       return path+`<path class="lm-leader" d="M${anchor.x} ${anchor.y}L${position.x} ${position.y}"/>`;
     }).join('');
   }
-  const structureIcons=`<defs>
-    <g id="lm-turret"><path d="M-3 3h6V1H2v-3l1-1v-2H1v1h-2v-1h-2v2l1 1v3h-1Z"/></g>
+  const structureIcons=glyphs=>`<defs>
+    <g id="lm-turret" transform="scale(.44) translate(-12 -12)" fill="#0b1922" stroke="currentColor" stroke-width="2.7" stroke-linejoin="round">${glyphs.turret||'<path d="M6 21V4h4v3h4V4h4v17Z"/>'}</g>
     <g id="lm-inhibitor"><path d="M0-4 3.2 0 0 4-3.2 0Z"/></g>
     <g id="lm-nexus"><path d="m0-8 5 5 1 5-6 6-6-6 1-5Z"/><path d="m0-6 2 4-2 7-2-7Z" fill="#effffc" stroke="none"/></g>
     <g id="lm-ruin"><path d="m-3 2 1-2 2 1 2-2 1 3Z"/></g>
@@ -15933,11 +15896,11 @@ button { position: relative; }
       return `<g class="lm-building ${s.side}${lost?' is-ruin':''}" transform="translate(${s.x} ${s.y})"><title>${esc(label)}</title><use href="#lm-${lost?'ruin':s.kind}"/></g>`;
     }).join('');
   }
-  function board(data,t,esc){
+  function board(data,t,esc,glyphs={}){
     return `<svg class="lm-map" viewBox="0 0 256 256" role="img" aria-labelledby="lm-map-title lm-map-description">
       <title id="lm-map-title">${esc(t('minimap.title'))}</title>
       <desc id="lm-map-description">${esc(t('minimap.legend'))}</desc>
-      ${root.MinimapTerrain.render()}${structureIcons}
+      ${root.MinimapTerrain.render(glyphs)}${structureIcons(glyphs)}
       <g class="lm-buildings">${structureLayer(data.structures,t,esc)}</g>
       <g class="lm-pits"><circle cx="88" cy="87" r="8"><title>${esc(t('minimap.baron'))}</title></circle><circle cx="168" cy="169" r="8"><title>${esc(t('minimap.dragon'))}</title></circle></g>
       <g class="lm-routes">${routeLayer(data)}</g>
@@ -15948,7 +15911,7 @@ button { position: relative; }
   function render(options){
     const data=model(options);if(!data)return'';
     const {t}=options,esc=options.esc||escape;
-    return`<section id="live-minimap" class="live-minimap" aria-labelledby="live-minimap-title"><header class="lm-heading"><h3 id="live-minimap-title">${esc(t('minimap.title'))}</h3><time data-lm-clock>${clock(data.state.time)}</time></header>${board(data,t,esc)}<div class="lm-legend"><span><i class="lm-home-symbol"></i>${esc(t('map.home'))}</span><span><i class="lm-away-symbol"></i>${esc(t('map.away'))}</span><span data-lm-totals aria-live="polite" aria-atomic="true">${esc(t('minimap.totals',{moving:data.moving,dead:data.dead}))}</span></div><div class="lm-area-counts" aria-label="${esc(t('minimap.countHint'))}" title="${esc(t('minimap.countHint'))}">${areaIds.map(id=>`<div data-lm-area="${id}"><span>${esc(t('minimap.'+id))}</span><strong><b class="home" data-lm-home>${data.counts[id].home}</b><i>:</i><b class="away" data-lm-away>${data.counts[id].away}</b></strong></div>`).join('')}</div><p class="lm-inferred" data-lm-inferred ${data.inferred?'':'hidden'}>${esc(t('minimap.inferred'))}</p><details class="lm-roster"><summary>${esc(t('minimap.roster'))}<span>1–5</span></summary><ol data-lm-roster>${roster(data,t,esc)}</ol></details></section>`;
+    return`<section id="live-minimap" class="live-minimap" aria-labelledby="live-minimap-title"><header class="lm-heading"><h3 id="live-minimap-title">${esc(t('minimap.title'))}</h3><time data-lm-clock>${clock(data.state.time)}</time></header>${board(data,t,esc,options.glyphs)}<div class="lm-legend"><span><i class="lm-home-symbol"></i>${esc(t('map.home'))}</span><span><i class="lm-away-symbol"></i>${esc(t('map.away'))}</span><span data-lm-totals aria-live="polite" aria-atomic="true">${esc(t('minimap.totals',{moving:data.moving,dead:data.dead}))}</span></div><div class="lm-area-counts" aria-label="${esc(t('minimap.countHint'))}" title="${esc(t('minimap.countHint'))}">${areaIds.map(id=>`<div data-lm-area="${id}"><span>${esc(t('minimap.'+id))}</span><strong><b class="home" data-lm-home>${data.counts[id].home}</b><i>:</i><b class="away" data-lm-away>${data.counts[id].away}</b></strong></div>`).join('')}</div><p class="lm-inferred" data-lm-inferred ${data.inferred?'':'hidden'}>${esc(t('minimap.inferred'))}</p><details class="lm-roster"><summary>${esc(t('minimap.roster'))}<span>1–5</span></summary><ol data-lm-roster>${roster(data,t,esc)}</ol></details></section>`;
   }
   function update(options){
     const element=typeof document!=='undefined'?document.getElementById('live-minimap'):null;if(!element)return;
@@ -16512,7 +16475,7 @@ button { position: relative; }
     const m=career.match?.day===cal.day?career.match:null;
     const scheduleLabel=kind=>t(kind==='life'?'freeSchedule':dayKindKey(kind));
     const competition=m?(m.practice?t('dayRanked'):m.circuit?t(m.circuit.tournamentKey):t('regularLeague')):null;
-    return `<aside class="calendar-rail"><section class="career-calendar"><div class="rail-heading"><h2>${esc(t('careerCalendar'))}</h2><span>${esc(t('careerSeasonWeek',{season:circuit?.season||1,week:cal.week}))}</span></div><div class="week-calendar" aria-label="${esc(t('calendarWeek',{week:cal.week}))}">${cal.schedule.map(day=>`<div class="calendar-day ${day.current?'is-today':''} ${day.done?'is-done':''}" title="${esc(scheduleLabel(day.type))}" ${day.current?'aria-current="date"':''}><span>${esc(t('weekday.'+day.weekday))}</span><b>${day.day}</b><i class="${['league','tournament','ranked'].includes(day.type)?'game-day':''}"></i></div>`).join('')}</div><div class="calendar-today"><span>${esc(t('todaySchedule'))} · ${esc(scheduleLabel(cal.todayKind))}</span>${competition?`<strong>${esc(competition)}</strong>`:''}${m?`<small class="calendar-matchup">${esc(teamName(m.team))} <i>vs</i> ${esc(opponentClub(m))}</small>`:''}</div><div class="calendar-next"><span>${esc(t('tomorrowSchedule'))}</span><strong>${esc(scheduleLabel(cal.tomorrow.type))}</strong></div></section>${globalThis.LiveMinimap.render({career,t,esc,champName})}${event?automaticBracket(event):`<section class="weekly-league"><div class="rail-heading"><h3>${esc(t('leagueStandings'))}</h3><span>${esc(circuit?.region||'LPL')}</span></div><div class="league-table-wrap" tabindex="0" role="region" aria-label="${esc(t('leagueStandings'))}"><table class="league-table"><thead><tr><th scope="col">${esc(t('currentTeam'))}</th><th scope="col">${esc(t('standingWins'))}–${esc(t('standingLosses'))}</th><th scope="col">${esc(t('standingPoints'))}</th></tr></thead><tbody>${rows.map((row,index)=>`<tr class="${row.player?'your-standing':''}"><th scope="row"><span>${index+1}</span>${esc(row.name)}</th><td>${row.wins}–${row.losses}</td><td>${row.points}</td></tr>`).join('')}</tbody></table></div></section>`}<div class="rail-history"><button class="button history-open" data-action="match-history">${icon('archive')}${esc(t('currentLifeHistory'))}</button><p>${esc(t('currentLifeOnly'))}</p></div></aside>`;
+    return `<aside class="calendar-rail"><section class="career-calendar"><div class="rail-heading"><h2>${esc(t('careerCalendar'))}</h2><span>${esc(t('careerSeasonWeek',{season:circuit?.season||1,week:cal.week}))}</span></div><div class="week-calendar" aria-label="${esc(t('calendarWeek',{week:cal.week}))}">${cal.schedule.map(day=>`<div class="calendar-day ${day.current?'is-today':''} ${day.done?'is-done':''}" title="${esc(scheduleLabel(day.type))}" ${day.current?'aria-current="date"':''}><span>${esc(t('weekday.'+day.weekday))}</span><b>${day.day}</b><i class="${['league','tournament','ranked'].includes(day.type)?'game-day':''}"></i></div>`).join('')}</div><div class="calendar-today"><span>${esc(t('todaySchedule'))} · ${esc(scheduleLabel(cal.todayKind))}</span>${competition?`<strong>${esc(competition)}</strong>`:''}${m?`<small class="calendar-matchup">${esc(teamName(m.team))} <i>vs</i> ${esc(opponentClub(m))}</small>`:''}</div><div class="calendar-next"><span>${esc(t('tomorrowSchedule'))}</span><strong>${esc(scheduleLabel(cal.tomorrow.type))}</strong></div></section>${globalThis.LiveMinimap.render({career,t,esc,champName,glyphs:icons})}${event?automaticBracket(event):`<section class="weekly-league"><div class="rail-heading"><h3>${esc(t('leagueStandings'))}</h3><span>${esc(circuit?.region||'LPL')}</span></div><div class="league-table-wrap" tabindex="0" role="region" aria-label="${esc(t('leagueStandings'))}"><table class="league-table"><thead><tr><th scope="col">${esc(t('currentTeam'))}</th><th scope="col">${esc(t('standingWins'))}–${esc(t('standingLosses'))}</th><th scope="col">${esc(t('standingPoints'))}</th></tr></thead><tbody>${rows.map((row,index)=>`<tr class="${row.player?'your-standing':''}"><th scope="row"><span>${index+1}</span>${esc(row.name)}</th><td>${row.wins}–${row.losses}</td><td>${row.points}</td></tr>`).join('')}</tbody></table></div></section>`}<div class="rail-history"><button class="button history-open" data-action="match-history">${icon('archive')}${esc(t('currentLifeHistory'))}</button><p>${esc(t('currentLifeOnly'))}</p></div></aside>`;
   }
   function dailyStory() {
     const cal=calendarData(),ev=cal?.currentEvent;
