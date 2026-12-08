@@ -2004,23 +2004,17 @@ button:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline:
 .lm-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 9px; }
 .lm-heading h3 { color: #edf8fc; font: 700 15px/1.3 var(--body); }
 .lm-heading time { color: #a9c7d2; font: 11px/1 var(--data); font-variant-numeric: tabular-nums; }
-.lm-map { display: block; width: 100%; height: auto; max-height: 164px; overflow: visible; border: 1px solid #254653; border-radius: 3px; background: #03131bc9; }
-.lm-ground { fill: #071a20; stroke: #2d5960; stroke-width: 1; }
-.lm-jungle-mass { fill: #18352e; stroke: #345146; stroke-width: .7; opacity: .82; }
-.lm-river { fill: none; stroke: #225868; stroke-width: 12; opacity: .72; }
-.lm-lane { fill: none; stroke: #6d877c; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; opacity: .55; }
-.lm-mid { stroke-width: 5; }
-.lm-camp { fill: #233b2d; stroke: #49644b; stroke-width: .8; }
-.lm-objective { fill: #10252d; stroke: #b5a461; stroke-width: 1; stroke-dasharray: 2 2; opacity: .8; }
-.lm-base { stroke-width: 2; }
-.lm-base.home { fill: #164252; stroke: #1de7ee; }
-.lm-base.away { fill: #4a2835; stroke: #ff8192; }
-.lm-map-labels text { fill: #91adb0; font: 9px var(--body); text-anchor: middle; pointer-events: none; }
-.lm-route { stroke-width: 1.5; stroke-dasharray: 3 3; opacity: 0; pointer-events: none; }
-.lm-route.home { stroke: #49eff4; }
-.lm-route.away { stroke: #ff8d9b; }
-.lm-route.is-visible { opacity: .55; }
-.lm-route.is-channel { stroke-dasharray: 1 4; opacity: .35; }
+.lm-map { display:block; width:min(100%,320px); height:auto; aspect-ratio:1; margin-inline:auto; overflow:hidden; border:1px solid #496067; border-radius:4px; background:#0b191e; }
+.lm-building { stroke:#15252b; stroke-width:1.15; stroke-linejoin:round; }
+.lm-building.home { fill:#70c6ce; }
+.lm-building.away { fill:#df90a0; }
+.lm-building.is-ruin { fill:#777867; stroke:#384139; }
+.lm-pits { fill:transparent; }
+.lm-route { fill:none; stroke-width:1.55; stroke-dasharray:4 2; opacity:.84; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
+.lm-route.home { stroke:#93f5ff; }
+.lm-route.away { stroke:#ffafbe; }
+.lm-route.is-channel { stroke-dasharray:1 3.5; opacity:.65; }
+.lm-leader { fill:none; stroke:#eef3de; stroke-width:.85; opacity:.72; pointer-events:none; }
 .lm-unit { transform: translate(var(--lm-x),var(--lm-y)); transition: transform .35s cubic-bezier(.2,.7,.2,1),opacity .2s; }
 .lm-unit-body { stroke-width: 1.5; }
 .lm-unit.home .lm-unit-body { fill: #0a5868; stroke: #75faff; }
@@ -2064,8 +2058,7 @@ button:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline:
 .lm-roster li.is-dead > small { color: #e99fae; }
 .lm-inferred { margin-top: 5px; color: #b9aa8a; font: 11px/1.4 var(--body); }
 .lm-inferred[hidden] { display: none; }
-@media (min-width: 1700px) { .lm-map { max-height: 180px; } }
-@media (max-width: 600px) { .live-minimap { margin-top: 20px; } .lm-map { max-height: 190px; } }
+@media (max-width: 600px) { .live-minimap { margin-top: 20px; } }
 @media (prefers-reduced-motion: reduce) { .lm-unit { transition: none; } }
 </style>
   <style>/* Broadcast material layers. Artwork remains separate from live text and input.
@@ -2112,7 +2105,6 @@ body::after { content: ''; position: fixed; z-index: -1; inset: 0; pointer-event
 .calendar-rail .calendar-today > span { font-size: 16px; }
 .calendar-rail .calendar-next { margin-top: 12px; padding-block: 10px; }
 .calendar-rail .live-minimap { margin-top: 13px; padding-top: 12px; }
-.calendar-rail .lm-map { max-height: 148px; background: #02121b91; }
 .calendar-rail .lm-area-counts { margin-top: 6px; padding-block: 6px; }
 .calendar-rail .weekly-league { margin-top: 15px; }
 .calendar-rail .weekly-league .rail-heading h3 { font-size: 20px; }
@@ -2138,7 +2130,7 @@ button { position: relative; }
 .broadcast-click-spark { position: absolute; display: block; width: 3px; height: 3px; margin: -1.5px; background: #eaffff; box-shadow: 0 0 4px #00e1ed; pointer-events: none; }
 @keyframes broadcast-button-glint { 0% { opacity: 0; transform: translateX(-85%); } 18% { opacity: .8; } 100% { opacity: 0; transform: translateX(85%); } }
 @media (max-width: 1100px) { .focus-workspace > .battle-stage { padding-inline: 22px; } }
-@media (max-width: 600px) { .daily-shell .focus-workspace { grid-template-rows: 112px minmax(0,1fr) 128px 88px; } .focus-workspace > .battle-stage { padding: 17px 15px 16px; } .daily-shell .focus-workspace > .focus-next .next-event-button { width: 100%; min-height: 60px; } .focus-workspace > .focus-next { margin-top: 13px; } .battle-stage .broadcast-next-cue { margin-inline-start: 0; font-size: 13px; } .calendar-rail .lm-map { max-height: 170px; } }
+@media (max-width: 600px) { .daily-shell .focus-workspace { grid-template-rows: 112px minmax(0,1fr) 128px 88px; } .focus-workspace > .battle-stage { padding: 17px 15px 16px; } .daily-shell .focus-workspace > .focus-next .next-event-button { width: 100%; min-height: 60px; } .focus-workspace > .focus-next { margin-top: 13px; } .battle-stage .broadcast-next-cue { margin-inline-start: 0; font-size: 13px; } }
 @media (prefers-reduced-motion: reduce) { .daily-shell .next-event-button, .main-nav .nav-item::after { transition: none; } .daily-shell .next-event-button:is(:hover,:focus-visible)::before { animation: none; opacity: 0; } .daily-shell .next-event-button:active:not(:disabled) { transform: none; } .broadcast-click-burst { display: none; } }
 </style>
   <style>/* Compact match instrument: kills and confirmed turret events share one live bar. */
@@ -2703,6 +2695,8 @@ button { position: relative; }
   <dialog id="season-dialog" class="season-dialog" aria-label="Season position"></dialog>
   <dialog id="result-dialog" class="result-dialog" aria-labelledby="result-heading"></dialog>
   <dialog id="match-history-dialog" class="match-history-dialog" aria-labelledby="match-history-heading"></dialog>
+  
+  
   
   
   
@@ -15513,7 +15507,311 @@ button { position: relative; }
   root.PlayerPortraits={render};
 })(globalThis);
 </script>
-<script>/* A schematic view of the revealed battle ledger, never the planned future. */
+<script>/* Screen-space geometry for the broadcast map. Match times and save data live in BattleMap. */
+(function (root) {
+  'use strict';
+
+  const nodes = new Map();
+  const links = new Map();
+  function add(id, x, y) {
+    nodes.set(id, {x, y});
+    links.set(id, []);
+  }
+
+  // Rotating the board swaps both team AND top/bottom lane.
+  function pair(id, opposite, x, y) {
+    add(id, x, y);
+    add(opposite, 256 - x, 256 - y);
+  }
+  pair('homeCore', 'awayCore', 28, 228);
+  pair('homeGate', 'awayGate', 49, 207);
+  pair('homeTopGate', 'awayBotGate', 25, 191);
+  pair('homeBotGate', 'awayTopGate', 65, 231);
+  pair('homeTopInner', 'awayBotInner', 22, 134);
+  pair('homeBotInner', 'awayTopInner', 124, 236);
+  pair('homeTopOuter', 'awayBotOuter', 24, 89);
+  pair('homeBotOuter', 'awayTopOuter', 166, 234);
+  pair('homeMidOuter', 'awayMidOuter', 93, 163);
+  pair('homeTopTri', 'awayBotTri', 46, 75);
+  pair('homeBotTri', 'awayTopTri', 180, 210);
+  pair('homeBlue', 'awayBlue', 41, 97);
+  pair('homeWolves', 'awayWolves', 75, 132);
+  pair('homeRaptors', 'awayRaptors', 91, 197);
+  pair('homeRed', 'awayRed', 134, 185);
+  pair('homeUpperLaneExit', 'awayLowerLaneExit', 24, 101);
+  pair('homeBlueExit', 'awayBlueExit', 68, 109);
+  pair('homeWolvesExit', 'awayWolvesExit', 98, 146);
+  pair('homeLowerLaneExit', 'awayUpperLaneExit', 103, 232);
+  pair('homeRaptorsExit', 'awayRaptorsExit', 112, 203);
+  pair('homeMidTrail', 'awayMidTrail', 82, 177);
+  pair('homeRiverBank', 'awayRiverBank', 118, 139);
+  pair('homeDrakeBank', 'awayBaronBank', 160, 184);
+  pair('homeBaronBank', 'awayDrakeBank', 79, 101);
+
+  pair('topBend', 'botBend', 29, 40);
+  pair('topApproachWest', 'botApproachEast', 25, 52);
+  pair('topApproachNorth', 'botApproachSouth', 47, 25);
+  pair('topAlcove', 'botAlcove', 23, 33);
+  pair('topTri', 'botTri', 52, 51);
+  pair('topPixel', 'botPixel', 73, 69);
+  pair('topRiver', 'botRiver', 96, 94);
+  pair('midBrush', 'riverRamp', 112, 110);
+  add('mid', 128, 128);
+  add('baron', 88, 87);
+  add('baronWall', 88, 77);
+  add('dragon', 168, 169);
+  add('dragonWall', 179, 172);
+
+  // Ordered neutral/home/away anchors. A neutral callout denotes one shared spot,
+  // even when units from opposing sides are involved.
+  const anchors = {
+    'lol.nexus': ['homeCore', 'homeCore', 'awayCore'],
+    'lol.baseGate': ['homeGate', 'homeGate', 'awayGate'],
+    'lol.botInhib': ['homeBotGate', 'homeBotGate', 'awayBotGate'],
+    'lol.topOuter': ['topApproachWest', 'homeTopOuter', 'awayTopOuter'],
+    'lol.midOuter': ['mid', 'homeMidOuter', 'awayMidOuter'],
+    'lol.topTri': ['topTri', 'homeTopTri', 'awayTopTri'],
+    'lol.botTri': ['botTri', 'homeBotTri', 'awayBotTri'],
+    'lol.blueEntrance': ['homeBlue', 'homeBlue', 'awayBlue'],
+    'lol.raptors': ['homeRaptors', 'homeRaptors', 'awayRaptors'],
+    'lol.wolves': ['homeWolves', 'homeWolves', 'awayWolves'],
+    'lol.topPixel': ['topPixel'], 'lol.botPixel': ['botPixel'],
+    'lol.topAlcove': ['topAlcove'], 'lol.botAlcove': ['botAlcove'],
+    'lol.midBrush': ['midBrush'], 'lol.riverRamp': ['riverRamp'],
+    'lol.dragon': ['dragon'], 'lol.dragonWall': ['dragonWall'],
+    'lol.baron': ['baron'], 'lol.baronWall': ['baronWall']
+  };
+  function anchor(location, territory, side) {
+    const spots = anchors[location] || ['mid'];
+    if (territory !== 'own' && territory !== 'enemy') return spots[0];
+    const home = territory === 'own' ? side === 'home' : side === 'away';
+    return spots[home ? 1 : 2] || spots[0];
+  }
+  function point(location, territory, side) {
+    return nodes.get(anchor(location, territory, side));
+  }
+  const distance = (a, b) => Math.hypot(b.x - a.x, b.y - a.y);
+  function trail(...ids) {
+    for (let i = 1; i < ids.length; i++) {
+      const a = ids[i - 1], b = ids[i];
+      const length = distance(nodes.get(a), nodes.get(b));
+      links.get(a).push({to: b, length});
+      links.get(b).push({to: a, length});
+    }
+  }
+  trail('homeCore', 'homeTopGate', 'homeTopInner', 'homeUpperLaneExit', 'homeTopOuter', 'topApproachWest', 'topBend', 'topApproachNorth', 'awayTopOuter', 'awayTopInner', 'awayUpperLaneExit', 'awayTopGate', 'awayCore');
+  trail('homeCore', 'homeBotGate', 'homeLowerLaneExit', 'homeBotInner', 'homeBotOuter', 'botApproachSouth', 'botBend', 'botApproachEast', 'awayBotOuter', 'awayLowerLaneExit', 'awayBotInner', 'awayBotGate', 'awayCore');
+  trail('homeCore', 'homeGate', 'homeMidTrail', 'homeMidOuter', 'homeRiverBank', 'mid', 'awayRiverBank', 'awayMidOuter', 'awayMidTrail', 'awayGate', 'awayCore');
+  trail('topAlcove', 'topBend', 'topTri', 'topPixel', 'topRiver', 'midBrush', 'mid', 'riverRamp', 'botRiver', 'botPixel', 'botTri', 'botBend', 'botAlcove');
+  trail('homeTopOuter', 'homeTopTri', 'topTri', 'awayTopTri', 'awayTopOuter');
+  trail('homeBotOuter', 'homeBotTri', 'botTri', 'awayBotTri', 'awayBotOuter');
+  trail('topRiver', 'baron', 'baronWall', 'awayBaronBank');
+  trail('botRiver', 'dragon', 'dragonWall', 'awayDrakeBank');
+  trail('homeTopInner', 'homeWolves', 'homeWolvesExit', 'homeMidOuter');
+  trail('homeUpperLaneExit', 'homeBlue', 'homeBlueExit', 'homeBaronBank', 'topRiver');
+  trail('homeWolves', 'homeBlueExit');
+  trail('homeTopTri', 'topPixel');
+  trail('homeMidTrail', 'homeRaptors', 'homeRaptorsExit', 'homeRed', 'homeDrakeBank', 'botRiver');
+  trail('homeLowerLaneExit', 'homeRaptorsExit');
+  trail('homeRiverBank', 'midBrush');
+  trail('homeBotTri', 'botPixel');
+  trail('awayBotInner', 'awayWolves', 'awayWolvesExit', 'awayMidOuter');
+  trail('awayLowerLaneExit', 'awayBlue', 'awayBlueExit', 'awayDrakeBank', 'botRiver');
+  trail('awayWolves', 'awayBlueExit');
+  trail('awayBotTri', 'botPixel');
+  trail('awayMidTrail', 'awayRaptors', 'awayRaptorsExit', 'awayRed', 'awayBaronBank', 'topRiver');
+  trail('awayUpperLaneExit', 'awayRaptorsExit');
+  trail('awayRiverBank', 'riverRamp');
+  trail('awayTopTri', 'topPixel');
+
+  function route(move, side) {
+    const start = anchor(move.from, move.fromTerritory, side);
+    const end = anchor(move.to, move.territory, side);
+    if (start === end || move.mode !== 'walk') return [nodes.get(start), nodes.get(end)];
+
+    const costs = new Map([[start, 0]]), previous = new Map(), open = new Set([start]);
+    while (open.size) {
+      let current;
+      for (const id of open) {
+        if (current === undefined || costs.get(id) < costs.get(current)) current = id;
+      }
+      if (current === end) break;
+      open.delete(current);
+      for (const {to, length} of links.get(current)) {
+        const cost = costs.get(current) + length;
+        if (cost >= (costs.get(to) ?? Infinity)) continue;
+        costs.set(to, cost);
+        previous.set(to, current);
+        open.add(to);
+      }
+    }
+    const path = [nodes.get(end)];
+    for (let id = end; previous.has(id);) {
+      id = previous.get(id);
+      path.push(nodes.get(id));
+    }
+    return path.reverse();
+  }
+
+  function along(points, fraction) {
+    if (fraction <= 0 || points.length === 1) return points[0];
+    if (fraction >= 1) return points[points.length - 1];
+    const lengths = points.slice(1).map((p, i) => distance(points[i], p));
+    let remaining = fraction * lengths.reduce((sum, length) => sum + length, 0);
+    for (let i = 0; i < lengths.length; i++) {
+      if (lengths[i] && remaining <= lengths[i]) {
+        const a = points[i], b = points[i + 1], f = remaining / lengths[i];
+        return {x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f};
+      }
+      remaining -= lengths[i];
+    }
+    return points[points.length - 1];
+  }
+
+  const structures = [];
+  function structuresPair(id, opposite, x, y, kind) {
+    structures.push({id, side: 'home', x, y, kind});
+    structures.push({id: opposite, side: 'away', x: 256 - x, y: 256 - y, kind});
+  }
+  structuresPair('nexus', 'nexus', 28, 228, 'nexus');
+  structuresPair('nexus.first', 'nexus.first', 29, 213, 'turret');
+  structuresPair('nexus.second', 'nexus.second', 43, 227, 'turret');
+  structuresPair('top.crystal', 'bot.crystal', 25, 191, 'inhibitor');
+  structuresPair('bot.crystal', 'top.crystal', 65, 231, 'inhibitor');
+  structuresPair('mid.crystal', 'mid.crystal', 49, 207, 'inhibitor');
+  structuresPair('top.inhibitor', 'bot.inhibitor', 24, 179, 'turret');
+  structuresPair('bot.inhibitor', 'top.inhibitor', 77, 232, 'turret');
+  structuresPair('mid.inhibitor', 'mid.inhibitor', 58, 198, 'turret');
+  structuresPair('top.inner', 'bot.inner', 22, 134, 'turret');
+  structuresPair('bot.inner', 'top.inner', 124, 236, 'turret');
+  structuresPair('mid.inner', 'mid.inner', 72, 184, 'turret');
+  structuresPair('top.outer', 'bot.outer', 24, 89, 'turret');
+  structuresPair('bot.outer', 'top.outer', 166, 234, 'turret');
+  structuresPair('mid.outer', 'mid.outer', 93, 163, 'turret');
+
+  root.MinimapLayout = {point, route, along, structures};
+})(globalThis);
+</script>
+<script>/* Original map artwork. Coordinates are in the minimap's 256 × 256 world.
+   This layer has no match state. Towers, objectives and heroes are live overlays. */
+(function (root) {
+  'use strict';
+
+  const boundary = 'M13 5 47 4 71 6 95 4 132 5 158 3 194 5 224 4 244 7 251 15 250 39 253 69 251 96 253 128 251 157 253 187 250 213 251 239 242 249 214 251 189 249 161 252 132 250 100 252 72 249 42 251 16 249 6 241 6 218 4 189 6 158 4 128 6 98 4 71 6 43 5 17Z';
+
+  // The two flanks share their gameplay footprint; the mid road cuts both forests.
+  const outerRoad = 'M24 231 Q17 209 19 185 L18 150 Q16 126 19 105 L19 76 Q19 56 24 45 Q29 31 45 23 Q58 17 80 17 L112 17 Q132 15 155 17 L190 17 Q211 18 231 24 L227 32 Q207 26 187 25 L150 24 Q130 22 110 24 L77 25 Q51 25 39 37 Q29 47 28 66 L27 100 Q24 125 26 149 L26 184 Q25 207 32 225Z';
+  const midRoad = 'M24 226 Q44 202 66 181 L111 137 Q121 128 128 121 L183 67 Q201 49 226 24 L233 30 Q211 53 189 76 L138 126 Q129 133 120 143 L75 188 Q51 212 31 233Z';
+  const river = 'M4 -3 C19 6 29 24 47 37 S62 59 77 71 C87 79 93 92 106 103 S120 115 128 128 C137 142 150 148 162 163 S176 188 191 198 C209 210 214 223 231 235 L260 262';
+  const highlands = [
+    {rim:'M36 53 44 43 50 46 52 55 60 62 59 69 53 71 45 65 38 65 35 60Z', top:'M37 54 44 45 48 47 50 56 57 62 56 66 51 66 43 61 38 61Z'},
+    {rim:'M33 79 42 75 50 80 58 89 65 92 67 99 61 104 55 99 49 98 46 90 36 88Z', top:'M35 80 42 77 48 82 55 90 63 94 64 97 60 99 54 95 48 95 44 87 36 85Z'},
+    {rim:'M37 111 47 107 56 112 62 111 70 117 65 124 55 125 51 131 41 132 34 125Z', top:'M39 112 46 109 55 114 62 113 67 117 62 121 53 121 49 127 42 128 36 124Z'},
+    {rim:'M75 110 83 103 92 105 99 113 109 116 107 124 97 128 89 123 81 123 77 117Z', top:'M78 111 84 106 90 107 97 116 105 118 104 121 98 123 88 119 82 120Z'},
+    {rim:'M38 146 48 140 54 142 64 136 71 139 71 146 63 151 59 160 49 165 40 163 36 158Z', top:'M40 146 48 143 55 145 65 139 69 141 68 145 60 150 56 157 49 161 41 160 38 156Z'},
+    {rim:'M33 174 39 171 48 174 48 180 43 185 44 190 38 197 33 195Z', top:'M34 175 40 173 45 176 45 179 40 184 41 189 36 193 34 192Z'},
+    {rim:'M65 214 72 203 83 202 90 196 96 199 96 205 87 211 83 219 71 221Z', top:'M68 214 74 206 84 205 91 199 94 201 94 204 84 209 81 215 72 218Z'},
+    {rim:'M94 186 101 175 111 174 119 164 126 165 127 174 120 180 117 189 105 193 97 191Z', top:'M97 186 103 178 113 177 120 167 124 168 124 173 116 179 114 186 105 190 99 189Z'},
+    {rim:'M116 210 121 203 134 199 139 191 146 193 149 200 143 207 134 209 128 216 120 217Z', top:'M119 210 123 205 136 202 140 194 144 195 146 199 141 203 132 206 126 212 121 214Z'},
+    {rim:'M139 178 145 168 152 169 154 175 150 182 151 188 144 189 137 185Z', top:'M141 178 146 171 150 172 151 175 147 182 148 185 144 186 140 183Z'},
+    {rim:'M162 215 166 207 174 204 180 200 188 203 191 209 185 214 183 219 173 221 166 220Z', top:'M165 215 169 210 176 207 180 203 186 205 188 209 182 212 180 216 173 218 168 218Z'}
+  ];
+
+  function forest(x, y, scale) {
+    return '<use href="#ommt-grove" transform="translate(' + x + ' ' + y + ') scale(' + scale + ')"/>';
+  }
+  const groves = [
+    [43,54,.8],[51,61,.72],[42,82,.72],[56,94,.72],[44,118,.96],[57,117,.65],
+    [85,112,.84],[96,118,.7],[46,151,.84],[58,145,.71],[39,178,.72],
+    [77,209,.8],[104,182,.83],[115,176,.65],[126,207,.83],[141,199,.7],
+    [146,178,.7],[174,212,.83],[183,208,.65],
+  ];
+  const trails = 'M25 70 Q37 68 48 74 T69 87 M25 101 Q34 94 46 100 T69 110 L79 101 M26 137 Q40 140 54 133 T78 131 Q91 136 98 146 M31 198 Q50 189 59 173 T80 154 L92 156 M57 223 Q57 209 67 201 T78 186 L83 177 M101 228 Q103 211 112 203 T128 188 Q136 182 135 170 L133 155 M149 230 Q147 216 157 204 T161 185 M179 227 Q190 221 197 212';
+  const camps = [[41,97],[75,132],[91,197],[134,185],[152,214]];
+  const riverReeds = [[60,58,-43],[76,70,-37],[107,107,-45],[139,143,-38],[182,192,-38],[202,207,-43]];
+
+  function mirrored(markup) {
+    return markup + '<g transform="rotate(180 128 128)">' + markup + '</g>';
+  }
+  function stones(path, edge, dirt) {
+    return '<path d="' + path + '" fill="' + dirt + '" stroke="' + edge + '" stroke-width="1.4" stroke-linejoin="round"/>';
+  }
+  function base(x, y, angle, accent) {
+    return `<g transform="translate(${x} ${y}) rotate(${angle})">
+      <path d="M-19-13-13-21 4-20 18-12 21 2 15 14 6 20-12 20-20 12Z" fill="#192c30" stroke="#56605b" stroke-width="2"/>
+      <path d="M-14-9-8-14 6-14 13-7 14 5 7 13-8 14-15 7Z" fill="#304740" stroke="#596960"/>
+      <path d="M-13-21-16-15m-3 5-1 15m8 16 16-1m7-3 6-6" fill="none" stroke="#9a9a7e" stroke-width="2.4"/>
+      <path d="m0-8 8 8-8 8-8-8Z" fill="#192d32" stroke="${accent}" stroke-width="1.1"/>
+      <path d="m0-4 4 4-4 4-4-4Z" fill="${accent}" opacity=".65"/>
+    </g>`;
+  }
+  function pit(x, y, rotation, tint) {
+    // A low rock lip leaves an opening to the river. The dark floor denotes terrain.
+    return `<g transform="translate(${x} ${y}) rotate(${rotation})">
+      <path d="M11 4 6 11-4 12-13 6-15-4-11-12-2-16 7-13 13-6 9-2 5-8-2-10-8-7-10-1-7 5-1 7 5 5 7 2Z" fill="#202f34"/>
+      <path d="M-11 4-12-3-8-10 0-12 7-8 9-3 5 2-1 7-7 6Z" fill="${tint}"/>
+      <path d="M9 5 5 10-4 11-12 5-14-3-10-11-2-15 7-12 12-6 9-3 5-8-2-10-8-7-10-1-7 5-1 7 5 5Z" fill="#526461" stroke="#233936" stroke-width=".75"/>
+      <path d="m-12-4 4-6 6-3 7 2m-17 13 2 3 5 3" fill="none" stroke="#889087" stroke-width="1.2"/>
+    </g>`;
+  }
+  const ridgeArtwork = highlands.map(ridge =>
+    '<path d="' + ridge.rim + '" fill="#152a29" stroke="#1e3430" stroke-width="2"/>' +
+    '<path d="' + ridge.rim + '" fill="#38463e"/>' +
+    '<path d="' + ridge.top + '" fill="#3a5745" stroke="#54654e" stroke-width=".7"/>'
+  ).join('');
+  const campArtwork = camps.map(([x,y]) =>
+    `<g transform="translate(${x} ${y})"><ellipse rx="4.7" ry="3.2" fill="#28382d" stroke="#677155" stroke-width=".7"/><path d="m-2 1 1.4-2.3 1.4 1.5 1.5-.7" fill="none" stroke="#999674" stroke-width=".9"/></g>`
+  ).join('');
+  const terrain = `
+    <defs>
+      <clipPath id="ommt-border"><path d="${boundary}"/></clipPath>
+      <linearGradient id="ommt-earth" x2=".8" y2="1" gradientUnits="objectBoundingBox">
+        <stop stop-color="#334e43"/><stop offset=".5" stop-color="#293f36"/><stop offset="1" stop-color="#394b3c"/>
+      </linearGradient>
+      <linearGradient id="ommt-water" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+        <stop stop-color="#326668"/><stop offset=".52" stop-color="#36777e"/><stop offset="1" stop-color="#26555d"/>
+      </linearGradient>
+      <g id="ommt-pine">
+        <path d="m.6-5.8 2.7 3.7-.8.1 2.1 2.5-1 .3 1.6 2.1L.4 4.2-4.5 3l1.7-2.1-1.2-.2 2.2-2.5-.9.1Z" fill="#172e2a"/>
+        <path d="m0-6 2.1 3.2-.8.4 2 2.2-1 .2L4 2.3-.2 3.5-4 2.3l1.8-2.1-1.2-.2 2-2.3-.8-.2Z" fill="#285043"/>
+        <path d="m0-6-.1 2.5-1.6 1.3 1.2.1-.3 1.1-2.3 1.4 2.3-.5-.2 1.2-2.6 1 3.4-.4.6-3.4Z" fill="#4c7154"/>
+      </g>
+      <g id="ommt-grove"><use href="#ommt-pine" transform="translate(-3 1) scale(.85)"/><use href="#ommt-pine" transform="translate(1 -2)"/><use href="#ommt-pine" transform="translate(4 2) scale(.82)"/></g>
+    </defs>
+    <g clip-path="url(#ommt-border)" aria-hidden="true" pointer-events="none">
+      <path d="${boundary}" fill="url(#ommt-earth)"/>
+      ${mirrored('<path d="M9 24 15 13 37 9 78 12 60 15 38 16 21 30 13 65 10 104 6 126Z" fill="#1b332d"/><path d="m10 37 5-15 11-8 18-2m-37 73 4-25" fill="none" stroke="#53634f" stroke-width="2"/>')}
+      ${mirrored('<path d="'+trails+'" fill="none" stroke="#4b5a45" stroke-width="4.3" stroke-linecap="round"/><path d="'+trails+'" fill="none" stroke="#617058" opacity=".44" stroke-width="1.2"/>')}
+      ${mirrored(ridgeArtwork)}
+      ${groves.map(([x,y,s])=>forest(x,y,s)+forest(256-x,256-y,s)).join('')}
+      ${mirrored(campArtwork)}
+      <path d="${river}" fill="none" stroke="#1d3635" stroke-width="15"/>
+      <path d="${river}" fill="none" stroke="#657866" stroke-width="12.8"/>
+      <path d="${river}" fill="none" stroke="url(#ommt-water)" stroke-width="10.8"/>
+      <path d="m35 26 9 8 8 6m10 18 9 9m34 34 10 8m31 41 11 9m42 46 10 10" fill="none" stroke="#8bb2a5" stroke-width=".85" opacity=".65"/>
+      ${riverReeds.map(([x,y,r])=>`<path transform="translate(${x} ${y}) rotate(${r})" d="m-5 2 2-4 .3 2.4 2-4 .5 3.3 2-3 .3 3 2-1.7L4 3Z" fill="#627747" stroke="#304c39" stroke-width=".6"/>`).join('')}
+      ${pit(88,87,-32,'#41475a')}${pit(168,169,147,'#534b37')}
+      <g transform="translate(87 85)" fill="none" stroke="#c2b3ce" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M2.8 4.7C-.5 6.8-5 4.6-5 .9c0-2.6 2.2-4.7 4.5-4.7 2.1 0 3.3 1.5 2.8 3.1L.2.7c-1.5.6-1.4 2 .2 2.8" stroke-width="1.45"/>
+        <path d="m.2-3.7-.9-2.7L1.5-5l2.6-1.1-.5 2.5L5-1.8 3.4-.3l-2-1.3Z" fill="#c2b3ce" stroke-width=".6"/>
+      </g>
+      <g transform="translate(168 168)" stroke-linejoin="round">
+        <path d="M-5 4.7-3.2.8-4.1-2.6l3.2 1.1L4.8-6l-.9 5L1.2.4l.2 2.5-3.4-.4Z" fill="#c2a479" stroke="#d2b58e" stroke-width=".65"/>
+        <path d="m-2.3 1.1 5.1-4.5M-.2-.1l1.4.5" fill="none" stroke="#785d42" stroke-width=".65"/>
+      </g>
+      ${mirrored(stones(outerRoad,'#353e34','#a09974'))}
+      ${stones(midRoad,'#3b4439','#aca17e')}
+      ${mirrored('<path d="M22 181q-3-37 0-76l1-32q0-29 19-42 15-10 43-10l48-1" fill="none" stroke="#c1b491" stroke-width=".85" opacity=".8"/>')}
+      <path d="m57 201 29-30m18-17 15-15m21-21 31-30 29-28" fill="none" stroke="#c3b693" stroke-width=".8" opacity=".8"/>
+      <g fill="none" stroke="#776f59" stroke-width="1.1"><path d="m117 135 5 5m-2-8 5 5m-2-8 5 5m-2-8 5 5m-2-8 5 5m-2-8 5 5"/></g>
+      ${base(28,228,0,'#64aeb6')}${base(228,28,180,'#c38088')}
+    </g>
+    <path d="${boundary}" fill="none" stroke="#506257" stroke-width="1.4" aria-hidden="true" pointer-events="none"/>`;
+
+  root.MinimapTerrain = Object.freeze({render: () => terrain});
+})(globalThis);
+</script>
+<script>/* Live match overlays for the minimap. Terrain and battlefield coordinates live in their own modules. */
 (function(root){
   'use strict';
   const roles=['top','jungle','mid','adc','support'],sides=['home','away'];
@@ -15541,23 +15839,11 @@ button { position: relative; }
     inferred:['Legacy position inferred','旧局位置为推断起点','舊局位置為推斷起點','旧試合の推定位置','기존 경기의 추정 위치','Posición antigua estimada','Posição antiga estimada','Ancienne position estimée','Alte Position geschätzt','Старая позиция оценена','Vị trí cũ được suy đoán','الموقع السابق تقديري','Posisi lama diperkirakan','Eski konum tahmini']
   };
   for(const [key,values]of Object.entries(rows))languages.forEach((locale,index)=>{if(root.I18N?.locales?.[locale])root.I18N.locales[locale]['minimap.'+key]=values[index];});
-  const coordinates={
-    'lol.topTri':[-3,3.4],'lol.topPixel':[-1.7,2.7],'lol.topAlcove':[-3.7,3.6],'lol.topOuter':[-3.2,2.5],
-    'lol.midBrush':[-.5,.5],'lol.midOuter':[0,0],'lol.dragon':[2.1,-1.3],'lol.dragonWall':[2.3,-1.5],
-    'lol.botTri':[3.4,-3],'lol.botPixel':[2.7,-1.7],'lol.botAlcove':[3.6,-3.7],
-    'lol.blueEntrance':[-2,.3],'lol.raptors':[.2,-1.2],'lol.riverRamp':[1.1,-.3],'lol.wolves':[-1.6,-.6],
-    'lol.baron':[-1.3,2.1],'lol.baronWall':[-1.5,2.3],'lol.botInhib':[2,-2],'lol.baseGate':[-3.4,-3.4],'lol.nexus':[-4,-4]
-  };
+  const layout = root.MinimapLayout;
   const areaIds=['top','mid','bot','jungle','river','dragon','baron','homeBase','awayBase'];
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const physical=(side,territory)=>territory==='neutral'?'neutral':territory==='own'?side:side==='home'?'away':'home';
   const clock=value=>{const seconds=Math.round(value*60);return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');};
-  function point(location,territory,side){
-    const p=(coordinates[location]||[0,0]).slice(),half=physical(side,territory);
-    if(location==='lol.nexus'||location==='lol.baseGate'){if(half==='away'){p[0]*=-1;p[1]*=-1;}}
-    else if(half!=='neutral'){const shift=half==='home'?-.65:.65;p[0]+=shift;p[1]+=shift;}
-    return{x:Math.max(13,Math.min(247,130+p[0]*24)),y:Math.max(13,Math.min(151,82-p[1]*15))};
-  }
   function area(location,territory,side){
     if(/nexus|baseGate|botInhib/.test(location))return physical(side,territory)==='away'?'awayBase':'homeBase';
     if(/top/.test(location))return'top';
@@ -15578,49 +15864,91 @@ button { position: relative; }
     for(const side of sides)for(const [index,role]of roles.entries()){
       const unit=state[side][role],move=unit.movement,champion=(side==='home'?m.lineup:m.enemyLineup)?.[role];
       const hero=champion?champName(champion):t('minimap.unknown'),roleLabel=t('role.'+role),sideLabel=t('map.'+side);
-      let position,status,seconds=0,target='';
+      let position,status,seconds=0,target='',path=[];
       if(!unit.alive){
-        dead++;position=point(unit.location||'lol.nexus',unit.territory,side);seconds=Math.max(0,Math.ceil((unit.respawnAt-state.time)*60-1e-6));
+        dead++;position=layout.point(unit.location||'lol.nexus',unit.territory,side);seconds=Math.max(0,Math.ceil((unit.respawnAt-state.time)*60-1e-6));
         status=seconds?t('minimap.dead',{seconds}):t('minimap.waiting');
       }else if(move){
-        moving++;const from=point(move.from,move.fromTerritory,side),to=point(move.to,move.territory,side);
+        moving++;path=layout.route(move,side);
         const progress=move.mode==='teleport'||move.mode==='recall'?0:Math.max(0,Math.min(1,(state.time-move.departAt)/(move.arriveAt-move.departAt||1)));
-        position={x:from.x+(to.x-from.x)*progress,y:from.y+(to.y-from.y)*progress};seconds=Math.max(0,Math.ceil((move.arriveAt-state.time)*60-1e-6));
+        position=layout.along(path,progress);seconds=Math.max(0,Math.ceil((move.arriveAt-state.time)*60-1e-6));
         target=t('loc.'+move.to);status=t('minimap.moving',{seconds});
       }else{
-        position=point(unit.location,unit.territory,side);status=t('minimap.arrived');counts[area(unit.location,unit.territory,side)][side]++;
+        position=layout.point(unit.location,unit.territory,side);status=t('minimap.arrived');counts[area(unit.location,unit.territory,side)][side]++;
       }
       const place=move?target:t('loc.'+unit.location);
       const title=sideLabel+' · '+roleLabel+' · '+hero+' · '+place+' · '+status;
-      units.push({id:side+'-'+role,side,role,number:index+1,hero,roleLabel,sideLabel,unit,move,position,status,seconds,place,title,player:side==='home'&&role===m.role});
+      units.push({id:side+'-'+role,side,role,number:index+1,hero,roleLabel,sideLabel,unit,move,path,position,status,seconds,place,title,player:side==='home'&&role===m.role});
     }
-    // Spread coincident tokens consistently; the ledger location remains in each tooltip.
-    const stacks=new Map();
-    for(const unit of units){
-      const key=unit.position.x.toFixed(2)+','+unit.position.y.toFixed(2);
-      if(!stacks.has(key))stacks.set(key,[]);stacks.get(key).push(unit);
+    placeMarkers(units);
+    const structures=root.BattleTurrets.read(m,Number.isInteger(m.cursor)?m.cursor:0);
+    return{state,units,counts,moving,dead,structures,inferred:m.spatialAnchor?.inferred===true&&(m.cursor||0)<=m.spatialAnchor.cursor};
+  }
+  // Keep the player's pin nearest the real location. Nearby allies/enemies fan
+  // into the first free slot; their leader lines still point to the ledger.
+  function placeMarkers(units){
+    const used=[];
+    const ordered=units.slice().sort((a,b)=>Number(b.player)-Number(a.player));
+    for(const pin of ordered){
+      pin.anchor=pin.position;
+      const origin=pin.anchor;
+      let slot;
+      for(let ring=0;ring<=4 && !slot;ring++){
+        const count=Math.max(1,ring*6);
+        for(let i=0;i<count;i++){
+          const angle=2*Math.PI*i/count-Math.PI/2;
+          const x=Math.max(12,Math.min(244,origin.x+Math.cos(angle)*ring*19));
+          const y=Math.max(15,Math.min(pin.seconds&&!pin.unit.alive?232:243,origin.y+Math.sin(angle)*ring*19));
+          if(used.every(p=>Math.hypot(x-p.x,y-p.y)>=18)){
+            slot={x,y};break;
+          }
+        }
+      }
+      pin.position=slot||origin;
+      used.push(pin.position);
     }
-    for(const group of stacks.values())if(group.length>1)group.forEach((unit,index)=>{
-      const angle=-Math.PI/2+index*Math.PI*2/group.length,radius=group.length>5?15:11;
-      unit.position={x:Math.max(12,Math.min(248,unit.position.x+Math.cos(angle)*radius)),y:Math.max(12,Math.min(152,unit.position.y+Math.sin(angle)*radius))};
-    });
-    return{state,units,counts,moving,dead,inferred:m.spatialAnchor?.inferred===true&&(m.cursor||0)<=m.spatialAnchor.cursor};
   }
   function markerClass(unit){return'lm-unit '+unit.side+(unit.move?' is-moving':'')+(!unit.unit.alive?' is-dead':'')+(unit.player?' is-player':'');}
   function markers(data,esc){
     return data.units.map(unit=>`<g class="${markerClass(unit)}" data-lm-unit="${unit.id}" style="--lm-x:${unit.position.x.toFixed(2)}px;--lm-y:${unit.position.y.toFixed(2)}px"><title>${esc(unit.title)}</title>${unit.side==='home'?'<circle class="lm-unit-body" r="8.5"/>':'<path class="lm-unit-body" d="M0-10 10 0 0 10-10 0Z"/>'}<circle class="lm-player-ring" r="11.5"/><text class="lm-unit-number" y="3.4">${unit.number}</text><path class="lm-dead-cross" d="m-5-5 10 10m0-10L-5 5"/><path class="lm-moving-chevron" d="m-3-13 3-3 3 3"/><text class="lm-unit-timer" y="22">${!unit.unit.alive&&unit.seconds?unit.seconds+'s':''}</text></g>`).join('');
   }
-  function routes(data){
-    return data.units.map(unit=>{
-      const move=unit.move,from=move?point(move.from,move.fromTerritory,unit.side):unit.position,to=move?point(move.to,move.territory,unit.side):unit.position;
-      return`<line data-lm-route="${unit.id}" class="lm-route ${unit.side}${move?' is-visible':''}${move&&move.mode!=='walk'?' is-channel':''}" x1="${from.x.toFixed(2)}" y1="${from.y.toFixed(2)}" x2="${to.x.toFixed(2)}" y2="${to.y.toFixed(2)}"/>`;
+  function routeLayer(data){
+    return data.units.map(pin=>{
+      const path=pin.move ? '<polyline class="lm-route '+pin.side+(pin.move.mode==='walk'?'':' is-channel')+'" points="'+pin.path.map(p=>p.x+','+p.y).join(' ')+'"/>' : '';
+      const {anchor,position}=pin;
+      if(Math.hypot(position.x-anchor.x,position.y-anchor.y)<6)return path;
+      return path+`<path class="lm-leader" d="M${anchor.x} ${anchor.y}L${position.x} ${position.y}"/>`;
     }).join('');
+  }
+  const structureIcons=`<defs>
+    <g id="lm-turret"><path d="M-3 3h6V1H2v-3l1-1v-2H1v1h-2v-1h-2v2l1 1v3h-1Z"/></g>
+    <g id="lm-inhibitor"><path d="M0-4 3.2 0 0 4-3.2 0Z"/></g>
+    <g id="lm-nexus"><path d="m0-8 5 5 1 5-6 6-6-6 1-5Z"/><path d="m0-6 2 4-2 7-2-7Z" fill="#effffc" stroke="none"/></g>
+    <g id="lm-ruin"><path d="m-3 2 1-2 2 1 2-2 1 3Z"/></g>
+  </defs>`;
+  function structureLayer(state,t,esc){
+    return layout.structures.map(s=>{
+      const lost=s.kind==='nexus'?state.nexusDestroyed[s.side]:s.kind==='inhibitor'?state.inhibitors[s.side].includes(s.id):state.destroyed[s.side].includes(s.id);
+      const label=t('map.'+s.side)+' · '+t('structure.'+s.id);
+      return `<g class="lm-building ${s.side}${lost?' is-ruin':''}" transform="translate(${s.x} ${s.y})"><title>${esc(label)}</title><use href="#lm-${lost?'ruin':s.kind}"/></g>`;
+    }).join('');
+  }
+  function board(data,t,esc){
+    return `<svg class="lm-map" viewBox="0 0 256 256" role="img" aria-labelledby="lm-map-title lm-map-description">
+      <title id="lm-map-title">${esc(t('minimap.title'))}</title>
+      <desc id="lm-map-description">${esc(t('minimap.legend'))}</desc>
+      ${root.MinimapTerrain.render()}${structureIcons}
+      <g class="lm-buildings">${structureLayer(data.structures,t,esc)}</g>
+      <g class="lm-pits"><circle cx="88" cy="87" r="8"><title>${esc(t('minimap.baron'))}</title></circle><circle cx="168" cy="169" r="8"><title>${esc(t('minimap.dragon'))}</title></circle></g>
+      <g class="lm-routes">${routeLayer(data)}</g>
+      <g class="lm-markers">${markers(data,esc)}</g>
+    </svg>`;
   }
   function roster(data,t,esc){return data.units.map(unit=>`<li class="${unit.side}${unit.unit.alive?'':' is-dead'}"><span class="lm-roster-number">${unit.side==='home'?'●':'◆'}${unit.number}</span><div><strong>${esc(unit.hero)}</strong><span>${esc(unit.roleLabel)} · ${esc(unit.place)}</span></div><small>${esc(unit.status)}</small></li>`).join('');}
   function render(options){
     const data=model(options);if(!data)return'';
     const {t}=options,esc=options.esc||escape;
-    return`<section id="live-minimap" class="live-minimap" aria-labelledby="live-minimap-title"><header class="lm-heading"><h3 id="live-minimap-title">${esc(t('minimap.title'))}</h3><time data-lm-clock>${clock(data.state.time)}</time></header><svg class="lm-map" viewBox="0 0 260 164" role="img" aria-label="${esc(t('minimap.legend'))}"><path class="lm-ground" d="M8 0h244l8 8v148l-8 8H8l-8-8V8Z"/><path class="lm-jungle-mass" d="m48 61 33-21 27 23-30 32Zm89 43 39-32 34 24-31 37Z"/><path class="lm-river" d="M73 16c11 23 26 40 55 65s47 44 60 68"/><path class="lm-lane lm-top" d="M31 142V31l197-9"/><path class="lm-lane lm-mid" d="m31 142 197-120"/><path class="lm-lane lm-bot" d="m31 142 197-9V22"/><path class="lm-camp" d="m71 88 11-5 6 9-11 7Zm51 11 9 5-6 10-10-6Zm-44 11 8 8-10 7-8-8Z"/><circle class="lm-objective" cx="180" cy="102" r="10"/><circle class="lm-objective" cx="98" cy="51" r="10"/><path class="lm-base home" d="m30 132 10 10-10 10-10-10Z"/><path class="lm-base away" d="m228 12 10 10-10 10-10-10Z"/><g class="lm-map-labels"><text x="43" y="18">${esc(t('minimap.top'))}</text><text x="130" y="67">${esc(t('minimap.mid'))}</text><text x="207" y="157">${esc(t('minimap.bot'))}</text></g><g class="lm-routes">${routes(data)}</g><g class="lm-markers">${markers(data,esc)}</g></svg><div class="lm-legend"><span><i class="lm-home-symbol"></i>${esc(t('map.home'))}</span><span><i class="lm-away-symbol"></i>${esc(t('map.away'))}</span><span data-lm-totals aria-live="polite" aria-atomic="true">${esc(t('minimap.totals',{moving:data.moving,dead:data.dead}))}</span></div><div class="lm-area-counts" aria-label="${esc(t('minimap.countHint'))}" title="${esc(t('minimap.countHint'))}">${areaIds.map(id=>`<div data-lm-area="${id}"><span>${esc(t('minimap.'+id))}</span><strong><b class="home" data-lm-home>${data.counts[id].home}</b><i>:</i><b class="away" data-lm-away>${data.counts[id].away}</b></strong></div>`).join('')}</div><p class="lm-inferred" data-lm-inferred ${data.inferred?'':'hidden'}>${esc(t('minimap.inferred'))}</p><details class="lm-roster"><summary>${esc(t('minimap.roster'))}<span>1–5</span></summary><ol data-lm-roster>${roster(data,t,esc)}</ol></details></section>`;
+    return`<section id="live-minimap" class="live-minimap" aria-labelledby="live-minimap-title"><header class="lm-heading"><h3 id="live-minimap-title">${esc(t('minimap.title'))}</h3><time data-lm-clock>${clock(data.state.time)}</time></header>${board(data,t,esc)}<div class="lm-legend"><span><i class="lm-home-symbol"></i>${esc(t('map.home'))}</span><span><i class="lm-away-symbol"></i>${esc(t('map.away'))}</span><span data-lm-totals aria-live="polite" aria-atomic="true">${esc(t('minimap.totals',{moving:data.moving,dead:data.dead}))}</span></div><div class="lm-area-counts" aria-label="${esc(t('minimap.countHint'))}" title="${esc(t('minimap.countHint'))}">${areaIds.map(id=>`<div data-lm-area="${id}"><span>${esc(t('minimap.'+id))}</span><strong><b class="home" data-lm-home>${data.counts[id].home}</b><i>:</i><b class="away" data-lm-away>${data.counts[id].away}</b></strong></div>`).join('')}</div><p class="lm-inferred" data-lm-inferred ${data.inferred?'':'hidden'}>${esc(t('minimap.inferred'))}</p><details class="lm-roster"><summary>${esc(t('minimap.roster'))}<span>1–5</span></summary><ol data-lm-roster>${roster(data,t,esc)}</ol></details></section>`;
   }
   function update(options){
     const element=typeof document!=='undefined'?document.getElementById('live-minimap'):null;if(!element)return;
@@ -15633,10 +15961,9 @@ button { position: relative; }
       const marker=element.querySelector('[data-lm-unit="'+unit.id+'"]');
       marker.setAttribute('class',markerClass(unit));marker.style.setProperty('--lm-x',unit.position.x.toFixed(2)+'px');marker.style.setProperty('--lm-y',unit.position.y.toFixed(2)+'px');
       marker.querySelector('title').textContent=unit.title;marker.querySelector('.lm-unit-timer').textContent=!unit.unit.alive&&unit.seconds?unit.seconds+'s':'';
-      const line=element.querySelector('[data-lm-route="'+unit.id+'"]'),move=unit.move;
-      line.setAttribute('class','lm-route '+unit.side+(move?' is-visible':'')+(move&&move.mode!=='walk'?' is-channel':''));
-      if(move){const from=point(move.from,move.fromTerritory,unit.side),to=point(move.to,move.territory,unit.side);for(const [key,value]of Object.entries({x1:from.x,y1:from.y,x2:to.x,y2:to.y}))line.setAttribute(key,value.toFixed(2));}
     }
+    element.querySelector('.lm-routes').innerHTML=routeLayer(data);
+    element.querySelector('.lm-buildings').innerHTML=structureLayer(data.structures,t,esc);
     for(const id of areaIds){const row=element.querySelector('[data-lm-area="'+id+'"]');row.querySelector('[data-lm-home]').textContent=data.counts[id].home;row.querySelector('[data-lm-away]').textContent=data.counts[id].away;}
     element.querySelector('[data-lm-roster]').innerHTML=roster(data,t,esc);
   }
