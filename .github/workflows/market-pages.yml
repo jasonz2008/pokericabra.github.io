@@ -26,7 +26,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/product-site"
           cp index.html resume.html website-privacy.html 404.html home.css home.js CNAME app-ads.txt privacy-policy.html terms-of-service.html delete-data.html "$RUNNER_TEMP/product-site/"
-          cp -R assets drawply zh "$RUNNER_TEMP/product-site/"
+          cp -R assets drawply play zh "$RUNNER_TEMP/product-site/"
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ${{ runner.temp }}/product-site

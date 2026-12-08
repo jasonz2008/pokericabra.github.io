@@ -48,6 +48,8 @@
     const game = byId.get(id);
     if (!game || !panel) return;
     const token = ++changeToken;
+    const play = element('play-game');
+    play.hidden = true;
     element('watch-gameplay').disabled = true;
     element('gameplay-preview').disabled = true;
     for (const tab of tabs) {
@@ -91,7 +93,13 @@
     }
     const preview = element('gameplay-preview');
     preview.hidden = !game.video;
-    element('watch-gameplay').hidden = !game.video;
+    if (game.play) play.href = game.play;
+    else play.removeAttribute('href');
+    play.hidden = !game.play;
+    const watch = element('watch-gameplay');
+    watch.hidden = !game.video;
+    watch.classList.toggle('btn--primary', !game.play);
+    watch.classList.toggle('btn--secondary', Boolean(game.play));
     document.querySelector('.media-controls').hidden = Boolean(game.screenshotOnly);
     const poster = element('gameplay-poster');
     poster.src = game.screenshot || game.art;
@@ -106,11 +114,11 @@
     preview.setAttribute('aria-label', watchLabel);
     element('preview-label').textContent = game.videoLabel;
     element('preview-duration').textContent = game.duration;
-    element('watch-gameplay').setAttribute('aria-label', watchLabel);
+    watch.setAttribute('aria-label', watchLabel);
     panel.setAttribute('aria-labelledby', `game-tab-${id}`);
     setView(game.screenshotOnly ? 'screenshot' : view, false);
     panel.setAttribute('aria-busy', 'false');
-    element('watch-gameplay').disabled = false;
+    watch.disabled = false;
     element('gameplay-preview').disabled = false;
     element('project-status').textContent = `${game.name}. ${game.status}.`;
     if (updateHash) history.replaceState(null, '', `#${id}`);
