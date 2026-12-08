@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>点点游戏开发室 · Indie Game Dev Clicker</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: black;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: #242424;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: 10%;
+	width: 50%;
+	margin: 0 auto;
+}
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	line-height: 1.3;
+	margin: 0 2rem;
+	overflow: hidden;
+	padding: 1rem;
+	text-align: center;
+	z-index: 1;
+}
+		
+#preflight { position:fixed; inset:0; z-index:2; display:grid; place-items:center; overflow:auto; padding:24px; background:#171713; color:#f3eee2; font:16px/1.55 system-ui,sans-serif; box-sizing:border-box; touch-action:auto; }
+#preflight > div { width:min(100%,36rem); border-top:1px solid #bb9a61; padding-top:28px; }
+#preflight h1 { font-size:clamp(2.1rem,7vw,4rem); line-height:1.12; margin:.25em 0; font-weight:720; }
+#preflight p { max-width:38ch; color:#ded5c3; }
+#preflight .size, #preflight a { font-size:.86rem; color:#d5c6a7; }
+#start-clicker { font:inherit; font-weight:650; background:#e6c68b; color:#20190f; border:0; border-radius:.42rem; min-height:44px; padding:.65em 1.1em; cursor:pointer; }
+#start-clicker:focus-visible, #preflight a:focus-visible { outline:2px solid #fff; outline-offset:4px; }
+</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+
+	</head>
+	<body><section id="preflight"><div>
+<p>POKERICABRA / WEB DEMO</p>
+<h1>点点游戏开发室</h1>
+<p lang="en">Indie Game Dev Clicker Inc.</p>
+<p>键盘点出灵感，把点子做成游戏。建议用电脑浏览器。<br><span lang="en">Tap for ideas and turn them into a game. Best on desktop.</span></p>
+<button id="start-clicker" type="button">开始试玩 / Play demo</button>
+<p class="size">首次下载约 261 MB · About 261 MB on first load</p>
+<a href="/">← 作品集 / Portfolio</a>
+</div></section>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div>
+		</div>
+
+		<script src="index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.wasm":37700666},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	document.getElementById('start-clicker').addEventListener('click', () => {
+ document.getElementById('preflight').remove();
+ const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		(async () => {
+ const total = 230749236;
+ const chunks = [{"path": "index.pack-0-0a262575.gz", "start": 0, "length": 33554432, "size": 32907516}, {"path": "index.pack-1-0a262575.gz", "start": 33554432, "length": 33554432, "size": 31910818}, {"path": "index.pack-2-0a262575.gz", "start": 67108864, "length": 33554432, "size": 32801472}, {"path": "index.pack-3-0a262575.gz", "start": 100663296, "length": 33554432, "size": 32549051}, {"path": "index.pack-4-0a262575.gz", "start": 134217728, "length": 33554432, "size": 32763294}, {"path": "index.pack-5-0a262575.gz", "start": 167772160, "length": 33554432, "size": 32321063}, {"path": "index.pack-6-0a262575.gz", "start": 201326592, "length": 29422644, "size": 27649925}];
+ const pack = new Uint8Array(total);
+ const wasm = engine.init(GODOT_CONFIG.executable);
+ const progress = statusProgress;
+ let completed = 0;
+ progress.max = total;
+ await Promise.all([wasm, ...[0,1,2].map(async worker => {
+  for (let i=worker; i<chunks.length; i+=3) {
+   const {path, start, length} = chunks[i];
+   const response = await fetch(path, {credentials:'omit', redirect:'error'});
+   if (!response.ok || !response.body) throw new Error('Game asset could not load.');
+   const reader = response.body.pipeThrough(new DecompressionStream('gzip')).getReader();
+   let written = 0;
+   try {
+    for (;;) {
+     const {done,value} = await reader.read();
+     if (done) break;
+     if (written+value.byteLength>length) throw new Error('Incorrect game asset size.');
+     pack.set(value,start+written);
+     written+=value.byteLength;
+     completed+=value.byteLength;
+     progress.max=total;
+     progress.value=completed;
+    }
+    if (written!==length) throw new Error('Incomplete game asset.');
+   } finally { await reader.cancel(); }
+  }
+ })]);
+ const hash = new Uint8Array(await crypto.subtle.digest('SHA-256',pack));
+ if (Array.from(hash,b=>b.toString(16).padStart(2,'0')).join('') !== '0a262575b8cf1b1b74340ac11422ba8e38c79e1b02fade6e6cebb4d2d5729e9c') throw new Error('Game asset integrity check failed.');
+ await engine.preloadFile(pack.buffer,'index.pck');
+ await engine.start({args:['--main-pack','index.pck',...GODOT_CONFIG.args]});
+ })().then(() => {
+			setStatusMode('hidden');
+ document.title = '点点游戏开发室 · Indie Game Dev Clicker';
+		}, displayFailureNotice);
+	}
+}, {once:true});
+}());
+		</script>
+	</body>
+</html>
+
