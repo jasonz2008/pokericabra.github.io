@@ -14,4 +14,6 @@ Public portfolio at [pokericabra.com](https://pokericabra.com/).
 
 Game policies, data deletion, `app-ads.txt`, and `CNAME` remain in place. The market-data updater remains removed. Drawply source and licensing: [jasonz2008/drawply](https://github.com/jasonz2008/drawply).
 
+To regenerate the Clicker demo, apply [its browser performance patch](tools/web-player/indie-clicker-performance.patch) to the original web-demo source before exporting the game pack. It sets the garage render budget independently of keyboard and HUD updates.
+
 The root design system lives in `DESIGN.md`; route-specific notes live in `docs/design/`. Media provenance and publishing boundaries are in `ASSETS.md`.
