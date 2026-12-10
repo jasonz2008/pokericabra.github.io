@@ -23,7 +23,20 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/product-site"
           cp index.html resume.html website-privacy.html 404.html home.css home.js CNAME app-ads.txt privacy-policy.html terms-of-service.html delete-data.html "$RUNNER_TEMP/product-site/"
-          cp -R assets drawply play zh "$RUNNER_TEMP/product-site/"
+          cp -R assets drawply zh "$RUNNER_TEMP/product-site/"
+          mkdir -p "$RUNNER_TEMP/product-site/play"
+          cp -R play/demos play/dotleaf "$RUNNER_TEMP/product-site/play/"
+          # Bookmarked game URLs now launch the lightweight edition.
+          for demo in play/demos/*/; do
+            slug=$(basename "$demo")
+            legacy=$slug
+            if [ "$slug" = fore-of-the-dead ]; then legacy=midnight-golf-club; fi
+            dir="$RUNNER_TEMP/product-site/play/$legacy"
+            mkdir -p "$dir"
+            printf '%s\n' '<!doctype html><meta charset="utf-8"><title>HTML5 demo</title>' \
+              "<script>location.replace('/play/demos/$slug/' + location.search + location.hash)</script>" \
+              "<meta http-equiv=\"refresh\" content=\"0;url=/play/demos/$slug/\"><a href=\"/play/demos/$slug/\">Play demo · 网页试玩</a>" > "$dir/index.html"
+          done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ${{ runner.temp }}/product-site

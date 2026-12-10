@@ -70,6 +70,8 @@ a:focus-visible,button:focus-visible,iframe:focus-visible,video:focus-visible{ou
 .media-frame{position:relative;flex:1;min-height:280px;background:#162024;border-radius:12px;overflow:hidden}
 .media-pane{position:absolute;inset:0}
 .media-pane img{display:block;width:100%;height:100%;object-fit:contain}
+.media-pane .loading-image{opacity:0}
+#art-pane:has(.loading-image){background:var(--project-thumbnail) center/contain no-repeat}
 .media-pane--gameplay{background:#0c1316}
 .game-selector{flex:none;min-width:0}
 .selector-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:13px;color:var(--muted)}

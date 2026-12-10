@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101c24">
+  <title>MOBA Auto Battler · King's Ford</title>
+  <link rel="stylesheet" href="battle.css">
+  <script defer src="battle.js"></script>
+</head>
+<body>
+<main>
+  <nav><a id="back" href="/#moba-auto-battler">← Portfolio</a><button id="lang" type="button">中文</button></nav>
+  <header><div><p class="overline">MOBA AUTO BATTLER</p><h1 data-en="King’s Ford" data-zh="王渡">King’s Ford</h1></div><div class="format" data-en="5v5 · River skirmish" data-zh="5v5 · 河道遭遇战">5v5 · River skirmish</div></header>
+  <div class="board-shell">
+    <div class="score"><span><i></i><b data-en="Allies" data-zh="我方">Allies</b> <strong id="ally">5</strong></span><time id="time">0:45</time><span><strong id="enemy">5</strong> <b data-en="Rivals" data-zh="敌方">Rivals</b><i></i></span></div>
+    <div id="battlefield" role="group" aria-label="Battlefield"></div>
+  </div>
+  <div class="command">
+    <div class="brief"><h2 id="phase"></h2><p id="hint" aria-live="polite"></p></div>
+    <button class="launch" id="start" type="button"></button>
+  </div>
+  <div class="controls">
+    <label class="target"><span data-en="Focus target" data-zh="集火目标">Focus target</span><select id="target"></select></label>
+    <button class="order" data-order="haste" type="button"><kbd>1</kbd><span></span><small></small></button>
+    <button class="order" data-order="wombo" type="button"><kbd>2</kbd><span></span><small></small></button>
+    <button class="order" data-order="focus" type="button"><kbd>3</kbd><span></span><small></small></button>
+  </div>
+</main>
+</body>
+</html>

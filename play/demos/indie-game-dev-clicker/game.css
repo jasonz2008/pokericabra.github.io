@@ -1,0 +1,36 @@
+*{box-sizing:border-box}
+body{margin:0;background:#f2ecdd;color:#39382f;font:16px/1.45 ui-rounded,"Segoe UI",system-ui,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:18px clamp(14px,4.5vw,42px) 35px}
+button,select{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}button:hover{filter:brightness(1.04)}button:active{transform:translateY(2px)}
+button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #995124;outline-offset:3px}
+nav{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #c3b79b;padding-bottom:8px}
+nav a,nav button{min-height:44px;display:inline-flex;align-items:center;text-decoration:none;color:inherit}nav a:hover{text-decoration:underline}
+nav button,select,.actions button{background:#fff9e9;border:1px solid #a5987b;border-radius:7px;padding:7px 14px;font-weight:650}
+header{padding:22px 0 18px}p,h1,h2{margin:0}
+header p,#stage{font-weight:750;font-size:.75rem;text-transform:uppercase;letter-spacing:.12em;color:#6e613d}
+h1{font-size:clamp(1.65rem,4.6vw,3rem);line-height:1.15;letter-spacing:-.045em}
+.desk{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(270px,1fr);align-items:stretch;gap:14px}
+.workspace,.sheet{border:1px solid #b4a78c;border-radius:14px;overflow:hidden;background:#fffbee;box-shadow:0 3px 0 #c7bea4}
+.workspace{display:flex;flex-direction:column;background:#e8dfc7}
+.workspace img{width:100%;height:auto;flex:1 1 auto;min-height:0;aspect-ratio:1.85;object-fit:cover;background:#6e684c}
+.keyboard{padding:13px 16px 16px;background:#cfc4aa;border-top:3px solid #a69878}
+.keystrip{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:8px}
+.keystrip i,#work{font-style:normal;text-align:center;background:#f7f1de;color:#4a483e;border:1px solid #ada68e;border-bottom:4px solid #95917e;border-radius:6px}
+.keystrip i{font-size:12px;padding:4px 0}.keystrip .down{background:#dfbb78;border-bottom-width:1px}
+#work{display:block;width:100%;min-height:56px;font-weight:750;font-size:1.06rem;background:#fff5d9;box-shadow:0 2px 1px #9b967e}
+#work:active{border-bottom-width:2px}#work:disabled{opacity:.75;cursor:default}
+.sheet{padding:clamp(15px,2.8vw,27px);display:flex;flex-direction:column;align-items:stretch}
+.ledger,.lines>div,.actions,#priceRow{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.ledger{border-bottom:1px solid #d6ccb5;padding-bottom:13px;margin-bottom:18px}.ledger>div{display:flex;gap:8px;align-items:baseline}.ledger span,.lines label,#priceLabel{font-size:.84rem;color:#625e52}.ledger strong,.lines output{font-variant-numeric:tabular-nums}
+h2{font-size:clamp(1.35rem,3vw,1.95rem);line-height:1.15;margin:3px 0 7px;letter-spacing:-.035em}
+#instruction{font-size:.95rem;color:#575349;min-height:2.9em}
+.lines{margin:16px 0 8px}.lines div:not(:first-child){margin-top:10px}.lines output{font-size:.88rem;font-weight:700}
+progress{width:100%;height:10px;display:block;margin:4px 0 0;border-radius:99px;border:0;background:#e0dac9;accent-color:#597e65}
+progress::-webkit-progress-bar{background:#e0dac9;border-radius:99px}progress::-webkit-progress-value{background:#597e65;border-radius:99px}progress::-moz-progress-bar{background:#597e65;border-radius:99px}
+#fatigue{accent-color:#b98a44}#fatigue::-webkit-progress-value{background:#b98a44}#fatigue::-moz-progress-bar{background:#b98a44}
+#priceRow{margin:8px 0}select,.actions button{min-height:44px}
+.actions{justify-content:flex-start;flex-wrap:wrap;gap:7px}.actions button{font-size:.88rem}#release{color:#fefbf1;background:#496950;border-color:#3a5740}
+#feedback{font-size:.86rem;color:#58523c;min-height:1.45em;margin-top:8px}.guide{font-size:.86rem;margin-top:13px;color:#665f4e}
+[hidden]{display:none!important}
+@media(max-width:700px){.desk{grid-template-columns:1fr}header{padding:14px 0}.workspace img{aspect-ratio:2.6;flex:none}.keyboard{padding:8px 12px 10px}.keystrip{margin-bottom:5px}.keystrip i{padding:1px 0}#work{min-height:45px}.sheet{padding:14px 16px}.ledger{margin-bottom:10px;padding-bottom:8px}#instruction{min-height:0}.lines{margin-top:11px}}
+@media(max-width:390px){main{padding-top:8px}.desk{gap:10px}.workspace img{aspect-ratio:3}.guide{font-size:.79rem}.actions button{padding:6px 10px}}

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Indie Game Dev Clicker Inc. · First release</title>
+  <meta name="theme-color" content="#f2ead6"><meta name="description" content="Run a one-project game studio. Work the keyboard, manage fatigue, fix bugs, and launch your first game.">
+  <link rel="icon" href="data:,"><link rel="stylesheet" href="game.css"><script defer src="game.js"></script>
+</head>
+<body>
+  <main>
+    <nav><a id="back" href="/#indie-game-dev-clicker">← Portfolio</a><button id="lang" type="button">中文</button></nav>
+    <header><p id="kicker">Hometown Garage</p><h1>Indie Game Dev Clicker Inc.</h1></header>
+    <div class="desk">
+      <section class="workspace">
+        <img src="garage.webp" width="910" height="514" alt="Game developer working at a computer in a sunlit garage" id="room">
+        <div class="keyboard">
+          <div class="keystrip" aria-hidden="true"><i>D</i><i>E</i><i>V</i><i>G</i><i>A</i><i>M</i><i>E</i></div>
+          <button id="work" type="button">Tap for an idea</button>
+        </div>
+      </section>
+      <section class="sheet">
+        <div class="ledger"><div><span id="walletLabel">Studio cash</span><strong id="wallet">$500</strong></div><div><span id="bugLabel">Bugs</span><strong id="bugs">0</strong></div></div>
+        <p id="stage">At your desk</p><h2 id="title">Your first release</h2>
+        <p id="instruction">Gather three ideas at the keyboard to start a paddle game.</p>
+        <div class="lines"><div><label id="progressLabel" for="progress">Ideas</label><output id="count">0 / 3</output></div><progress id="progress" max="3" value="0"></progress>
+          <div id="fatigueRow"><label id="fatigueLabel" for="fatigue">Fatigue</label><output id="strain">0%</output></div><progress id="fatigue" max="100" value="0"></progress>
+        </div>
+        <label id="priceRow" hidden><span id="priceLabel">Launch price</span><select id="price"><option value="3">$3</option><option value="5" selected>$5</option><option value="8">$8</option></select></label>
+        <div class="actions"><button id="rest" type="button" hidden>Take a break</button><button id="release" type="button" hidden>Release game</button></div>
+        <p id="feedback" aria-live="polite"></p>
+      </section>
+    </div>
+    <p class="guide" id="guide">Tap the spacebar on screen, press Space or type A–Z to work.</p>
+  </main>
+</body>
+</html>

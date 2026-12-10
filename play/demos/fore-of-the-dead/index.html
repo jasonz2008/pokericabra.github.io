@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17241b">
+  <title>Midnight Golf Club · Clubhouse siege</title>
+  <meta name="description" content="Play a one-wave golf defense demo. Time your swing to protect the Clubhouse.">
+  <link rel="icon" href="data:,"><link rel="stylesheet" href="game.css"><script defer src="game.js"></script>
+</head>
+<body>
+  <main>
+    <nav><a id="back" href="/#fore-of-the-dead">← Portfolio</a><button id="language" type="button">中文</button></nav>
+    <header><div><p id="subtitle">Clubhouse siege</p><h1>Midnight Golf Club</h1></div><button id="pause" type="button" hidden>Pause</button></header>
+    <div class="scoreboard"><div><span id="baseLabel">Clubhouse</span><strong id="health">4 / 4</strong></div><div><span id="waveLabel">Wave</span><strong>01 / 01</strong></div><div><span id="leftLabel">Horde left</span><strong id="left">10</strong></div></div>
+    <div class="course">
+      <canvas id="field" width="800" height="400" tabindex="0" aria-label="Golf course. Use the up and down arrows to aim, then press Space to lock and swing."></canvas>
+    </div>
+    <section class="caddie">
+      <div><h2 id="phase">Defend the Clubhouse</h2><p id="hint" aria-live="polite">Walkers are coming from the cursed hole. Your ball turret covers the final approach.</p></div>
+      <div class="controls"><div class="meter" role="presentation"><i></i><b id="needle"></b></div><button id="swing" type="button" disabled>Start wave</button></div>
+    </section>
+    <p id="keys" class="keys">Aim with the pointer or ↑ ↓. Use Space or the swing button to lock your aim and set power.</p>
+  </main>
+</body>
+</html>
