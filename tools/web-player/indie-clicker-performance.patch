@@ -21,7 +21,7 @@
  renderer/rendering_method="gl_compatibility"
 --- a/common/ui/GarageOfficeView.gd
 +++ b/common/ui/GarageOfficeView.gd
-@@ -6,28 +6,20 @@
+@@ -6,28 +6,22 @@
  signal furniture_library_requested
  const RESULTS = preload("res://common/office3d/GarageResults3D.gd")
  const WORK_ACTIVITY = preload("res://common/office3d/WorkActivity.gd")
@@ -36,7 +36,9 @@
 -]
  var _property_id := ""
 -var _warmed_room_id := 0
-+const ROOM_MAX_RESOLUTION := 960.0
++const ROOM_MAX_RESOLUTION := 2304.0
++const STRIKE_FRAMES = preload("res://common/ui/DeskStrikeFrames.gd")
++var _strike_frames: STRIKE_FRAMES
 +var _room_render_paused := false
 +var _seated_appearance: Array = []
  var garage: GarageScene3D
@@ -53,7 +55,7 @@
  var _edit_bar: HBoxContainer
  var _edit_panel: PanelContainer
  var _done_button: Button
-@@ -51,13 +43,10 @@
+@@ -51,13 +45,10 @@
  var _work_activity = WORK_ACTIVITY.new()
  var _presentation_blocked := false
  var presentation_work_count := 0
@@ -69,12 +71,12 @@
  
  func _ready() -> void:
  	mouse_filter = Control.MOUSE_FILTER_STOP
-@@ -76,12 +65,12 @@
+@@ -76,23 +67,29 @@
  	viewport_3d.name = "GarageViewport"
  	viewport_3d.own_world_3d = true
  	viewport_3d.transparent_bg = true
 -	viewport_3d.msaa_3d = Viewport.MSAA_4X
-+	viewport_3d.msaa_3d = Viewport.MSAA_DISABLED
++	viewport_3d.msaa_3d = Viewport.MSAA_2X
  	viewport_3d.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
  	viewport_3d.scaling_3d_scale = 1.0
  	viewport_3d.size_2d_override_stretch = true
@@ -84,7 +86,15 @@
  	viewport_3d.handle_input_locally = false
  	_viewport_display.add_child(viewport_3d)
  	_viewport_display.texture = viewport_3d.get_texture()
-@@ -92,7 +81,8 @@
+ 	_build_vignette()
+ 	_sync_render_size()
+ 	_build_room()
++	_strike_frames = STRIKE_FRAMES.new()
++	_strike_frames.garage = garage
++	add_child(_strike_frames)
++	move_child(_strike_frames, _viewport_display.get_index() + 1)
++	_strike_frames.invalidate()
+ 	_build_controls()
  	feedback = preload("res://common/ui/WorkFeedback.gd").new()
  	feedback.office = self
  	add_child(feedback)
@@ -94,7 +104,7 @@
  	resized.connect(_on_resized)
  	get_viewport().size_changed.connect(_on_resized, CONNECT_DEFERRED)
  	_on_resized()
-@@ -101,44 +91,35 @@
+@@ -101,44 +98,36 @@
  func _build_room() -> void:
  	_property_id = GameSession.properties.active
  	garage = _create_office_scene()
@@ -144,6 +154,7 @@
 +
 +
 +func _refresh_room() -> void:
++	if _strike_frames != null: _strike_frames.invalidate()
 +	if viewport_3d != null and not _room_render_paused:
 +		viewport_3d.render_target_update_mode = SubViewport.UPDATE_ONCE
 +
@@ -162,7 +173,7 @@
  func _build_vignette() -> void:
  	_vignette = ColorRect.new()
  	_vignette.name = "GarageVignette"
-@@ -163,20 +144,6 @@
+@@ -163,20 +152,6 @@
  
  
  func _build_controls() -> void:
@@ -183,7 +194,7 @@
  	_edit_margin = MarginContainer.new()
  	_edit_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
  	add_child(_edit_margin)
-@@ -208,7 +175,6 @@
+@@ -208,7 +183,6 @@
  	ClassicPalette.apply_button(_move_button, ClassicPalette.Tone.ACCENT, ClassicPalette.RADIUS_CONTROL, Vector2(12, 6))
  	ClassicPalette.apply_button(_place_button, ClassicPalette.Tone.ACCENT, ClassicPalette.RADIUS_CONTROL, Vector2(12, 6))
  	_edit_panel.hide()
@@ -191,7 +202,7 @@
  	_layout_edit_bar()
  
  
-@@ -216,10 +182,8 @@
+@@ -216,10 +190,8 @@
  	if _edit_margin == null: return
  	var frame := _framing_rect if _framing_rect.size.x > 0 else Rect2(Vector2.ZERO, size)
  	var width := _edit_bar.get_combined_minimum_size().x
@@ -204,14 +215,22 @@
  	_edit_margin.size = Vector2(width, 44)
  
  
-@@ -278,8 +242,12 @@
+@@ -267,6 +239,7 @@
+ 		garage.resize_view(size)
+ 		garage.set_framing_rect(_framing_rect)
+ 		results.reflow.call_deferred()
++		if _strike_frames != null: _strike_frames.warm_after_resize()
+ 
+ 
+ func _sync_render_size() -> void:
+@@ -278,8 +251,12 @@
  	var logical_size := Vector2i(size.round()).max(Vector2i(2, 2))
  	if viewport_3d.size_2d_override != logical_size:
  		viewport_3d.size_2d_override = logical_size
 -	if viewport_3d.size != native_size:
 -		viewport_3d.size = native_size
-+	# The camera and input use logical points. Render directly into a smaller texture.
-+	var render_scale := minf(1.0, ROOM_MAX_RESOLUTION / maxi(native_size.x, native_size.y))
++	# Supersample the cached room while retaining logical coordinates for picking.
++	var render_scale := minf(1.35, ROOM_MAX_RESOLUTION / maxi(native_size.x, native_size.y))
 +	var buffer_size := Vector2i((Vector2(native_size) * render_scale).round()).max(Vector2i(2, 2))
 +	if viewport_3d.size != buffer_size:
 +		viewport_3d.size = buffer_size
@@ -219,7 +238,7 @@
  
  
  func _draw() -> void:
-@@ -290,9 +258,6 @@
+@@ -290,9 +267,6 @@
  	workers = list
  	if garage == null:
  		return
@@ -229,7 +248,7 @@
  	var furniture_count: int = garage.furniture.items.size()
  	garage.sync_desks()
  	if garage.furniture.items.size() != furniture_count: results.reflow()
-@@ -309,12 +274,14 @@
+@@ -309,12 +283,14 @@
  		var station_id: String = garage._desk_station_ids[index]
  		if status_by_station.has(station_id):
  			var desk: DeveloperDesk3D = garage.desks[index]
@@ -244,7 +263,7 @@
  	var by_station: Dictionary = {}
  	for worker in workers:
  		if worker.has("workstation_id"): by_station[str(worker.workstation_id)] = worker
-@@ -324,6 +291,9 @@
+@@ -324,6 +300,9 @@
  		var station_id := garage._desk_station_ids[station_index]
  		var worker: Dictionary = by_station.get(station_id, {}) if not by_station.is_empty() else (workers[index] if index < workers.size() else {})
  		var occupied := not worker.is_empty()
@@ -254,7 +273,7 @@
  		desk.set_character_visible(occupied)
  		if not occupied:
  			desk.reset_activity()
-@@ -335,31 +305,21 @@
+@@ -335,31 +314,22 @@
  			desk.use_player_appearance()
  		else:
  			desk.set_appearance(worker.get("appearance", {}))
@@ -280,6 +299,7 @@
  		return
  	presentation_work_count += 1
 -	garage.catalog_work_accepted(presentation_work_count, result)
++	if not _room_render_paused: _strike_frames.strike()
  	feedback.hit(amount)
  	_work_activity.accept_work()
 -	if garage != null:
@@ -290,7 +310,7 @@
  
  
  func play_typing() -> void:
-@@ -370,41 +330,27 @@
+@@ -370,41 +340,27 @@
  	return _work_activity.is_working()
  
  
@@ -340,7 +360,7 @@
  func _player_desk() -> DeveloperDesk3D:
  	return null if garage == null else garage.workstation
  func sync_collectibles(entries: Array[Dictionary], revision := -1) -> void:
-@@ -469,10 +415,12 @@
+@@ -469,10 +425,12 @@
  		return
  	var picked: String = garage.furniture.pick(garage.camera, at)
  	if not picked.is_empty() and _editing_blocked(): return
@@ -353,7 +373,7 @@
  		return
  	_show_selection_details()
  	_move_button.show()
-@@ -481,6 +429,7 @@
+@@ -481,6 +439,7 @@
  	_layout_edit_bar()
  	var node: Node3D = garage.furniture.items[_selected].node
  	garage.set_move_preview(_selected, node.position)
@@ -361,7 +381,7 @@
  
  
  func _start_move() -> void:
-@@ -506,7 +455,9 @@
+@@ -506,7 +465,9 @@
  	if point == null:
  		return
  	var floor_position: Vector3 = point
@@ -372,7 +392,7 @@
  	_show_candidate()
  
  
-@@ -516,6 +467,7 @@
+@@ -516,6 +477,7 @@
  	_placement_error = garage.furniture.placement_error(_selected, _candidate)
  	if _placement_error.is_empty(): _placement_error = results.placement_error()
  	garage.set_move_preview(_selected, _candidate, _placement_error)
@@ -380,7 +400,7 @@
  	_place_button.disabled = not _placement_error.is_empty()
  	_place_button.tooltip_text = "Click to place · Esc cancels" if _placement_error.is_empty() else _placement_error
  
-@@ -529,12 +481,14 @@
+@@ -529,12 +491,14 @@
  	_moving = false
  	_selected = ""
  	garage.clear_move_preview()
@@ -395,7 +415,7 @@
  	if _moving and not _selected.is_empty():
  		garage.furniture.items[_selected].node.position = _original
  		garage.furniture.items[_selected].node.rotation.y = _original_rotation
-@@ -561,15 +515,11 @@
+@@ -561,15 +525,11 @@
  		accept_event()
  		return
  	if event is InputEventMouseButton:
@@ -413,7 +433,7 @@
  			else:
  				if _pressed and not _dragging and event.button_index == MOUSE_BUTTON_LEFT:
  					_click(event.position)
-@@ -583,8 +533,9 @@
+@@ -583,8 +543,9 @@
  		if _pressed and event.position.distance_to(_press_at) > 6:
  			_dragging = true
  		if _dragging:
@@ -425,7 +445,7 @@
  			_update_candidate(event.position)
  		elif not _collect_at(event.position):
  			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if results.floor_count == 0 and not garage.furniture.pick(garage.camera, event.position).is_empty() else Control.CURSOR_ARROW
-@@ -605,27 +556,13 @@
+@@ -605,27 +566,13 @@
  			_touches.erase(event.index)
  		accept_event()
  	elif event is InputEventScreenDrag:
@@ -455,7 +475,7 @@
  		accept_event()
  	elif event is InputEventKey and event.pressed:
  		if event.keycode == KEY_ESCAPE:
-@@ -655,20 +592,9 @@
+@@ -655,20 +602,9 @@
  	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
  		set_presentation_blocked(false)
  	elif what == NOTIFICATION_EXIT_TREE:
@@ -476,7 +496,7 @@
  
  
  func _rotate_selected() -> void:
-@@ -698,6 +624,7 @@
+@@ -698,6 +634,7 @@
  		return
  	node.position = proposed
  	garage.set_move_preview(_selected, proposed)
@@ -484,7 +504,7 @@
  	_show_selection_details()
  	GameSession.store_garage_layout(garage.furniture.snapshot())
  	results.reflow()
-@@ -710,15 +637,16 @@
+@@ -710,15 +647,18 @@
  
  func set_render_paused(paused: bool) -> void:
  	if viewport_3d == null: return
@@ -493,6 +513,8 @@
 -	if not paused: _warm_up_shaders.call_deferred()
 +	if _room_render_paused == paused: return
 +	_room_render_paused = paused
++	if _strike_frames != null:
++		_strike_frames.set_paused(paused)
 +	viewport_3d.render_target_update_mode = SubViewport.UPDATE_DISABLED if paused else SubViewport.UPDATE_ONCE
  
  
@@ -504,7 +526,7 @@
  		_selected = str(result.instance_id)
  		_show_selection_details()
  		_edit_panel.show()
-@@ -733,7 +661,8 @@
+@@ -733,7 +673,8 @@
  	if _selected.is_empty() or _editing_blocked(): return
  	var node: Node3D = garage.furniture.items[_selected].node
  	var result: Dictionary = garage.set_catalog_furniture_state(_selected, float(node.get_meta("catalog_pose", 0.0)) < 0.5)
@@ -514,7 +536,7 @@
  	results.reflow()
  
  func _remove_selected() -> void:
-@@ -741,3 +670,4 @@
+@@ -741,3 +682,4 @@
  	var removed_id := _selected
  	_cancel_move()
  	garage.remove_catalog_furniture(removed_id)
@@ -579,17 +601,31 @@
  	sun.name = "OutdoorSun"
  	sun.shadow_enabled = true
  	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-@@ -293,8 +314,8 @@
+@@ -293,20 +314,20 @@
  	return ("snow" if winter else "rain") if roll < 23 else "cloudy" if roll < 46 else "clear"
  
  func update_time(delta: float) -> void:
 -	var hour := fposmod(GameSession.visual_calendar_hour(),24.0)
 -	current_weather = weather_at(GameSession.calendar_hour) if weather_override.is_empty() else weather_override
-+	var hour := 12.0
++	var hour := 14.0
 +	current_weather = "clear"
  	daylight = daylight_at(hour)
  	var overcast := current_weather != "clear"
  	sun.rotation_degrees = Vector3(lerpf(-18,-65,daylight),-35+(hour-12)*7,0)
+ 	var horizon := 1.0 - absf(daylight * 2.0 - 1.0)
+ 	sun.light_color = Color("5c7bb0").lerp(Color("fff1d8"),daylight).lerp(Color("ff9d5c"),horizon * 0.5)
+-	sun.light_energy = lerpf(0.07,0.68 if not overcast else 0.46,daylight)
++	sun.light_energy = lerpf(0.07,0.58 if not overcast else 0.46,daylight)
+ 	if sky:
+ 		sky.ambient_light_color = Color("7188ae").lerp(Color("e1e9d8"),daylight)
+ 		sky.ambient_light_energy = lerpf(0.22,0.36 if overcast else 0.34,daylight)
+ 	if indoor_daylight:
+ 		indoor_daylight.light_color = sun.light_color
+-		indoor_daylight.light_energy = lerpf(0.13,0.64 if not overcast else 0.48,daylight)
++		indoor_daylight.light_energy = lerpf(0.13,0.54 if not overcast else 0.48,daylight)
+ 	porch_light.light_energy = lerpf(0.35,0.05,daylight)
+ 	var wet := current_weather in ["rain","snow"]
+ 	_precipitation = move_toward(_precipitation,1.0 if wet else 0.0,delta*0.4)
 @@ -320,8 +341,6 @@
  		p.y = 6.0-fposmod(p.y+_motion*(0.75 if current_weather == "snow" else 7.0),6.3)
  		particles.multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY,p))
@@ -765,3 +801,1679 @@
  
  func _ready() -> void:
  	_apply_content_scale()
+--- a/common/office3d/DeveloperDesk3D.gd
++++ b/common/office3d/DeveloperDesk3D.gd
+@@ -332,6 +332,25 @@
+ 	tween.tween_property(hand, "position", _rest_position(index), 0.12)
+ 
+ 
++# Sample the same lift, keyboard contact and rebound used by the original strike.
++func pose_web_strike(hand_index: int, phase: int) -> void:
++	if hands.size() != 2 or _keyboard_cap == null: return
++	for index in hands.size(): hands[index].position = _rest_position(index)
++	_set_keyboard_compression(KEYBOARD_PRESS if phase == 3 else 1.0)
++	if phase > 0:
++		var rest := _rest_position(hand_index)
++		var lift := Vector3(-HAND_FLIGHT_SPREAD if hand_index == 0 else HAND_FLIGHT_SPREAD, HAND_FLIGHT_HEIGHT, 0.64)
++		var contact := _keyboard_contact(12 if hand_index == 0 else 17) - INDEX_TIP
++		contact.y = KEYBOARD_FOOT_Y + KEYBOARD_DEPTH * KEYBOARD_PRESS - INDEX_TIP.y
++		match phase:
++			1: hands[hand_index].position = rest.lerp(lift, 0.55)
++			2: hands[hand_index].position = lift
++			3: hands[hand_index].position = contact
++			4: hands[hand_index].position = contact + Vector3(0, HAND_REBOUND_HEIGHT, 0.04)
++			5: hands[hand_index].position = rest.lerp(contact + Vector3.UP * HAND_REBOUND_HEIGHT, 0.35)
++	_pose_arms()
++
++
+ func _classic_contact(index: int) -> void:
+ 	var key := _classic_pending_keys[index]
+ 	if key < 0: return
+--- a/common/office3d/GarageReferenceAssets.gd
++++ b/common/office3d/GarageReferenceAssets.gd
+@@ -20,7 +20,7 @@
+ 	var mat := model("garage_mat")
+ 	TOON_LOOK.lift(mat, MAT_LIFT, MAT_LIFT_TINT)
+ 	mat.name = "WorkshopMat"
+-	mat.position = Vector3(0, 0.044, 0.35)
++	mat.position = Vector3(0, 0.052, 0.35)
+ 	mat.scale = Vector3(1.20, 0.50, 1.20)
+ 	parent.add_child(mat) # Floor dressing must never occupy workstation cells.
+ 	fixture(parent, "garage_toolboard", Vector3(1, 1.10, -2.89), 180, 0.70)
+@@ -81,14 +81,14 @@
+ 	assembly.position += Vector3(cell.x-footprint.position.x,0,cell.y-footprint.position.y)
+ 	furniture.items[id].home = assembly.position
+ const MOOD := {
+-	"key_energy": 0.44,
++	"key_energy": 0.35,
+ 	"key_angle": 48.0,       # a pool over the desks, not a wash down the street
+ 	"key_range": 7.4,
+ 	"ambient_energy": 0.34,
+ 	"ambient_darken": 0.0,
+ 	"fill_energy": 0.48,
+-	"bounce_energy": 0.32,
+-	"exposure": 1.0,
++	"bounce_energy": 0.24,
++	"exposure": 0.94,
+ 	"contrast": 1.03,
+ 	"saturation": 0.96,
+ }
+--- /dev/null
++++ b/common/ui/DeskStrikeFrames.gd
+@@ -0,0 +1,158 @@
++extends TextureRect
++
++# One small orthographic capture per pose, retained until the room changes.
++# Rest pixels are masked so the original full-room lighting stays continuous.
++const PHASES := 5
++const BOUNDS := AABB(Vector3(-0.95, 0.74, -0.31), Vector3(1.90, 1.99, 1.52))
++const DIFFERENCE_SHADER := """
++shader_type canvas_item;
++uniform sampler2D rest : source_color, filter_linear, repeat_disable;
++void fragment() {
++	vec4 pose = texture(TEXTURE, UV);
++	vec3 difference = abs(pose.rgb - texture(rest, UV).rgb);
++	COLOR = vec4(pose.rgb, smoothstep(0.004, 0.014, max(difference.r, max(difference.g, difference.b))));
++}
++"""
++var garage: GarageScene3D
++var _frames: Array[Texture2D] = []
++var _revision := 0
++var _capturing := false
++var _prepare_after := 0.0
++var _prepared_once := false
++var _pending_strike := false
++var _hand := 1
++var _age := 1.0
++var _duration := 0.24
++var _last_hit := -1000
++var paused := false
++
++func _ready() -> void:
++	mouse_filter = Control.MOUSE_FILTER_IGNORE
++	expand_mode = TextureRect.EXPAND_IGNORE_SIZE
++	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
++	var shader := Shader.new()
++	shader.code = DIFFERENCE_SHADER
++	var mask := ShaderMaterial.new()
++	mask.shader = shader
++	material = mask
++	hide()
++	set_process(false)
++
++
++func invalidate() -> void:
++	_revision += 1
++	if _capturing and is_instance_valid(garage.workstation):
++		garage.workstation.pose_web_strike(0, 0)
++	_frames.clear()
++	texture = null
++	material.set_shader_parameter("rest", null)
++	_age = 1.0
++	_pending_strike = false
++	hide()
++	# Warm the first view after startup layout settles. Later edits bake on demand.
++	_prepare_after = 0.45 if not _prepared_once else -1.0
++	set_process(_prepare_after >= 0)
++
++
++func warm_after_resize() -> void:
++	if _frames.is_empty() and not paused:
++		_prepare_after = 0.30
++		set_process(true)
++
++
++func set_paused(value: bool) -> void:
++	paused = value
++	if paused:
++		if _capturing: invalidate()
++		_pending_strike = false
++		_age = 1.0
++		hide()
++		set_process(false)
++	elif _frames.is_empty(): warm_after_resize()
++
++
++func strike() -> void:
++	if paused or Prefs.reduce_motion or not get_parent().is_visible_in_tree(): return
++	var now := Time.get_ticks_msec()
++	_duration = 0.12 if now - _last_hit < 160 else 0.24
++	_last_hit = now
++	_hand = 1 - _hand
++	_pending_strike = _frames.size() < PHASES * 2
++	_age = 1.0 if _pending_strike else 0.0
++	if _pending_strike and not _capturing: _prepare_after = 0.0
++	set_process(true)
++
++
++func _process(delta: float) -> void:
++	if _prepare_after >= 0.0:
++		_prepare_after -= delta
++		if _prepare_after <= 0.0:
++			_prepare_after = -1.0
++			if not _capturing and not paused and not Prefs.reduce_motion and get_parent().is_visible_in_tree():
++				_capture_poses()
++	_age += delta
++	if _age >= _duration or Prefs.reduce_motion:
++		hide()
++		if _prepare_after < 0.0: set_process(false)
++		return
++	var phase := clampi(int(_age / _duration * PHASES), 0, PHASES - 1)
++	var index := _hand * PHASES + phase
++	if index < _frames.size():
++		texture = _frames[index]
++		show()
++
++
++func _capture_poses() -> void:
++	if DisplayServer.get_name() == "headless": return
++	var desk := garage.workstation
++	if not is_instance_valid(desk) or not desk.is_visible_in_tree() or not desk.hands[0].is_visible_in_tree(): return
++	var camera := garage.camera
++	var source := camera.get_viewport() as SubViewport
++	var logical := Vector2(source.size_2d_override)
++	if logical.x < 2 or logical.y < 2: return
++	var region := Rect2(camera.unproject_position(desk.to_global(BOUNDS.position)), Vector2.ZERO)
++	for corner in 8:
++		region = region.expand(camera.unproject_position(desk.to_global(BOUNDS.get_endpoint(corner))))
++	region = region.grow(4.0).intersection(Rect2(Vector2.ZERO, logical))
++	if region.size.x < 2 or region.size.y < 2: return
++	position = region.position
++	size = region.size
++	var capture := SubViewport.new()
++	capture.size = Vector2i((region.size * Vector2(source.size) / logical).ceil()).max(Vector2i(2, 2))
++	capture.world_3d = source.find_world_3d()
++	capture.msaa_3d = source.msaa_3d
++	capture.render_target_update_mode = SubViewport.UPDATE_DISABLED
++	capture.positional_shadow_atlas_size = 0
++	capture.gui_disable_input = true
++	add_child(capture)
++	var detail := Camera3D.new()
++	detail.cull_mask = camera.cull_mask
++	detail.set_orthogonal(camera.size * region.size.y / logical.y, camera.near, camera.far)
++	capture.add_child(detail)
++	var basis := camera.get_camera_transform().basis
++	detail.global_transform = Transform3D(basis, camera.project_ray_origin(region.get_center()) + basis.z * camera.near)
++	detail.current = true
++	var revision := _revision
++	_capturing = true
++	for sample in 1 + PHASES * 2:
++		var side := 0 if sample <= PHASES else 1
++		var phase := 0 if sample == 0 else 1 + (sample - 1) % PHASES
++		desk.pose_web_strike(side, phase)
++		capture.render_target_update_mode = SubViewport.UPDATE_ONCE
++		await RenderingServer.frame_post_draw
++		if revision != _revision or not is_instance_valid(desk): break
++		var pixels := capture.get_texture().get_image()
++		if pixels == null or pixels.is_empty(): break
++		var frame := ImageTexture.create_from_image(pixels)
++		if sample == 0: material.set_shader_parameter("rest", frame)
++		else: _frames.append(frame)
++	if revision == _revision and is_instance_valid(desk):
++		desk.pose_web_strike(0, 0)
++		_prepared_once = _frames.size() == PHASES * 2
++		if not _prepared_once: _frames.clear()
++		elif _pending_strike and not paused and not Prefs.reduce_motion:
++			_pending_strike = false
++			_age = 0.0
++			set_process(true)
++	capture.queue_free()
++	_capturing = false
+--- a/assets/ui/project_elements/art_style/abstract_shapes.png.import
++++ b/assets/ui/project_elements/art_style/abstract_shapes.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/art_style/text_art.png.import
++++ b/assets/ui/project_elements/art_style/text_art.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/business_model/premium_retail.png.import
++++ b/assets/ui/project_elements/business_model/premium_retail.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/categories/genre.png.import
++++ b/assets/ui/project_elements/categories/genre.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/genre/action.png.import
++++ b/assets/ui/project_elements/genre/action.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/genre/adventure.png.import
++++ b/assets/ui/project_elements/genre/adventure.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/genre/arcade.png.import
++++ b/assets/ui/project_elements/genre/arcade.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/genre/casual.png.import
++++ b/assets/ui/project_elements/genre/casual.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/genre/educational.png.import
++++ b/assets/ui/project_elements/genre/educational.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/genre/interactive_fiction.png.import
++++ b/assets/ui/project_elements/genre/interactive_fiction.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/genre/racing.png.import
++++ b/assets/ui/project_elements/genre/racing.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/genre/shooter.png.import
++++ b/assets/ui/project_elements/genre/shooter.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/genre/shoot_em_up.png.import
++++ b/assets/ui/project_elements/genre/shoot_em_up.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/genre/sports.png.import
++++ b/assets/ui/project_elements/genre/sports.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/music_genre/bleeps_buzzes.png.import
++++ b/assets/ui/project_elements/music_genre/bleeps_buzzes.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_anime.png.import
++++ b/assets/ui/project_elements/shared/art_anime.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_backdrop.png.import
++++ b/assets/ui/project_elements/shared/art_backdrop.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_capture.png.import
++++ b/assets/ui/project_elements/shared/art_capture.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_cartoon.png.import
++++ b/assets/ui/project_elements/shared/art_cartoon.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_clay.png.import
++++ b/assets/ui/project_elements/shared/art_clay.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_collage.png.import
++++ b/assets/ui/project_elements/shared/art_collage.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_comic.png.import
++++ b/assets/ui/project_elements/shared/art_comic.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_crayon.png.import
++++ b/assets/ui/project_elements/shared/art_crayon.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_flat.png.import
++++ b/assets/ui/project_elements/shared/art_flat.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_generative.png.import
++++ b/assets/ui/project_elements/shared/art_generative.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_gothic.png.import
++++ b/assets/ui/project_elements/shared/art_gothic.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_graffiti.png.import
++++ b/assets/ui/project_elements/shared/art_graffiti.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_hologram.png.import
++++ b/assets/ui/project_elements/shared/art_hologram.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_industrial.png.import
++++ b/assets/ui/project_elements/shared/art_industrial.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_ink.png.import
++++ b/assets/ui/project_elements/shared/art_ink.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_isometric.png.import
++++ b/assets/ui/project_elements/shared/art_isometric.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_lowpoly.png.import
++++ b/assets/ui/project_elements/shared/art_lowpoly.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_oil.png.import
++++ b/assets/ui/project_elements/shared/art_oil.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_overlay.png.import
++++ b/assets/ui/project_elements/shared/art_overlay.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_paper.png.import
++++ b/assets/ui/project_elements/shared/art_paper.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_pixel.png.import
++++ b/assets/ui/project_elements/shared/art_pixel.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_render.png.import
++++ b/assets/ui/project_elements/shared/art_render.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_retrofuture.png.import
++++ b/assets/ui/project_elements/shared/art_retrofuture.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_sepia.png.import
++++ b/assets/ui/project_elements/shared/art_sepia.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_silhouette.png.import
++++ b/assets/ui/project_elements/shared/art_silhouette.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_storybook.png.import
++++ b/assets/ui/project_elements/shared/art_storybook.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_voxel.png.import
++++ b/assets/ui/project_elements/shared/art_voxel.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_watercolour.png.import
++++ b/assets/ui/project_elements/shared/art_watercolour.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/art_wireframe.png.import
++++ b/assets/ui/project_elements/shared/art_wireframe.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_automation.png.import
++++ b/assets/ui/project_elements/shared/genre_automation.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_auto_battler.png.import
++++ b/assets/ui/project_elements/shared/genre_auto_battler.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_battle_royale.png.import
++++ b/assets/ui/project_elements/shared/genre_battle_royale.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_board.png.import
++++ b/assets/ui/project_elements/shared/genre_board.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_cards.png.import
++++ b/assets/ui/project_elements/shared/genre_cards.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_city.png.import
++++ b/assets/ui/project_elements/shared/genre_city.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_dating.png.import
++++ b/assets/ui/project_elements/shared/genre_dating.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_discovery.png.import
++++ b/assets/ui/project_elements/shared/genre_discovery.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_dungeon.png.import
++++ b/assets/ui/project_elements/shared/genre_dungeon.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_farming.png.import
++++ b/assets/ui/project_elements/shared/genre_farming.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_god_game.png.import
++++ b/assets/ui/project_elements/shared/genre_god_game.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_grand_strategy.png.import
++++ b/assets/ui/project_elements/shared/genre_grand_strategy.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_hero_shooter.png.import
++++ b/assets/ui/project_elements/shared/genre_hero_shooter.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_horror.png.import
++++ b/assets/ui/project_elements/shared/genre_horror.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_idle.png.import
++++ b/assets/ui/project_elements/shared/genre_idle.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_keyboard.png.import
++++ b/assets/ui/project_elements/shared/genre_keyboard.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_loot_shooter.png.import
++++ b/assets/ui/project_elements/shared/genre_loot_shooter.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_management.png.import
++++ b/assets/ui/project_elements/shared/genre_management.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_metroidvania.png.import
++++ b/assets/ui/project_elements/shared/genre_metroidvania.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_party.png.import
++++ b/assets/ui/project_elements/shared/genre_party.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_platformer.png.import
++++ b/assets/ui/project_elements/shared/genre_platformer.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_platformer_3d.png.import
++++ b/assets/ui/project_elements/shared/genre_platformer_3d.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_puzzle.png.import
++++ b/assets/ui/project_elements/shared/genre_puzzle.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_rhythm.png.import
++++ b/assets/ui/project_elements/shared/genre_rhythm.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_roguelike.png.import
++++ b/assets/ui/project_elements/shared/genre_roguelike.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_rpg.png.import
++++ b/assets/ui/project_elements/shared/genre_rpg.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_rts.png.import
++++ b/assets/ui/project_elements/shared/genre_rts.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_shop.png.import
++++ b/assets/ui/project_elements/shared/genre_shop.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_simulation.png.import
++++ b/assets/ui/project_elements/shared/genre_simulation.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_souls.png.import
++++ b/assets/ui/project_elements/shared/genre_souls.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_strategy.png.import
++++ b/assets/ui/project_elements/shared/genre_strategy.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_survival.png.import
++++ b/assets/ui/project_elements/shared/genre_survival.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_tower_defense.png.import
++++ b/assets/ui/project_elements/shared/genre_tower_defense.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_twin_stick.png.import
++++ b/assets/ui/project_elements/shared/genre_twin_stick.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/genre_visual_novel.png.import
++++ b/assets/ui/project_elements/shared/genre_visual_novel.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_addon.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_addon.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_analog.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_analog.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_arcade_home.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_arcade_home.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_cloud_receiver.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_cloud_receiver.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_coleko_cartridge.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_coleko_cartridge.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_compact_disc.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_compact_disc.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_disc.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_disc.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_early_cartridge.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_early_cartridge.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_handheld_clamshell.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_handheld_clamshell.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_handheld_landscape.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_handheld_landscape.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_handheld_phone.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_handheld_phone.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_handheld_widescreen.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_handheld_widescreen.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_hybrid.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_hybrid.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_micro_console.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_micro_console.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_modern_slab.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_modern_slab.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_multimedia.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_multimedia.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_nesondo64_cart.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_nesondo64_cart.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_nesondo_early_cart.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_nesondo_early_cart.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_neural_vr.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_neural_vr.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_portrait.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_portrait.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_premium_cartridge.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_premium_cartridge.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_seiga_disc.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_seiga_disc.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_seiga_early.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_seiga_early.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_turbograph.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_turbograph.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_vectrix_screen.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_vectrix_screen.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_vertical_modern.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_vertical_modern.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_visor_vr.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_visor_vr.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_xbolt_early.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_xbolt_early.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_xbolt_latest.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_xbolt_latest.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/grounded_console_xbolt_mid.png.import
++++ b/assets/ui/project_elements/shared/grounded_console_xbolt_mid.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/music_acoustic.png.import
++++ b/assets/ui/project_elements/shared/music_acoustic.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/music_adaptive.png.import
++++ b/assets/ui/project_elements/shared/music_adaptive.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/music_ambient.png.import
++++ b/assets/ui/project_elements/shared/music_ambient.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/music_bass.png.import
++++ b/assets/ui/project_elements/shared/music_bass.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/music_box.png.import
++++ b/assets/ui/project_elements/shared/music_box.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/music_brass.png.import
++++ b/assets/ui/project_elements/shared/music_brass.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/music_celtic.png.import
++++ b/assets/ui/project_elements/shared/music_celtic.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/music_chip.png.import
++++ b/assets/ui/project_elements/shared/music_chip.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/music_choir.png.import
++++ b/assets/ui/project_elements/shared/music_choir.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/music_dance.png.import
++++ b/assets/ui/project_elements/shared/music_dance.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/music_disco.png.import
++++ b/assets/ui/project_elements/shared/music_disco.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/music_hiphop.png.import
++++ b/assets/ui/project_elements/shared/music_hiphop.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/music_industrial.png.import
++++ b/assets/ui/project_elements/shared/music_industrial.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/music_japanese.png.import
++++ b/assets/ui/project_elements/shared/music_japanese.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/music_jazz.png.import
++++ b/assets/ui/project_elements/shared/music_jazz.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/music_latin.png.import
++++ b/assets/ui/project_elements/shared/music_latin.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/music_metal.png.import
++++ b/assets/ui/project_elements/shared/music_metal.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/music_orchestra.png.import
++++ b/assets/ui/project_elements/shared/music_orchestra.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/music_percussion.png.import
++++ b/assets/ui/project_elements/shared/music_percussion.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/music_piano.png.import
++++ b/assets/ui/project_elements/shared/music_piano.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/music_pop.png.import
++++ b/assets/ui/project_elements/shared/music_pop.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/music_rock.png.import
++++ b/assets/ui/project_elements/shared/music_rock.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/music_synth.png.import
++++ b/assets/ui/project_elements/shared/music_synth.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/platform_creative_computer.png.import
++++ b/assets/ui/project_elements/shared/platform_creative_computer.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/technology_audio.png.import
++++ b/assets/ui/project_elements/shared/technology_audio.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/technology_graphics.png.import
++++ b/assets/ui/project_elements/shared/technology_graphics.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/technology_interface.png.import
++++ b/assets/ui/project_elements/shared/technology_interface.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/technology_networking.png.import
++++ b/assets/ui/project_elements/shared/technology_networking.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/technology_processing.png.import
++++ b/assets/ui/project_elements/shared/technology_processing.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/technology_storage.png.import
++++ b/assets/ui/project_elements/shared/technology_storage.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/technology_systems.png.import
++++ b/assets/ui/project_elements/shared/technology_systems.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/theme_anime.png.import
++++ b/assets/ui/project_elements/shared/theme_anime.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/theme_cooking.png.import
++++ b/assets/ui/project_elements/shared/theme_cooking.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/theme_cozy.png.import
++++ b/assets/ui/project_elements/shared/theme_cozy.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/theme_cute.png.import
++++ b/assets/ui/project_elements/shared/theme_cute.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/theme_dark_comedy.png.import
++++ b/assets/ui/project_elements/shared/theme_dark_comedy.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/theme_dinosaurs.png.import
++++ b/assets/ui/project_elements/shared/theme_dinosaurs.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/theme_emotional.png.import
++++ b/assets/ui/project_elements/shared/theme_emotional.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/theme_faith.png.import
++++ b/assets/ui/project_elements/shared/theme_faith.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/theme_farming.png.import
++++ b/assets/ui/project_elements/shared/theme_farming.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/theme_fishing.png.import
++++ b/assets/ui/project_elements/shared/theme_fishing.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/theme_mars.png.import
++++ b/assets/ui/project_elements/shared/theme_mars.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/theme_medical.png.import
++++ b/assets/ui/project_elements/shared/theme_medical.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/theme_politics.png.import
++++ b/assets/ui/project_elements/shared/theme_politics.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/theme_psychological.png.import
++++ b/assets/ui/project_elements/shared/theme_psychological.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/theme_psychological_horror.png.import
++++ b/assets/ui/project_elements/shared/theme_psychological_horror.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/theme_satire.png.import
++++ b/assets/ui/project_elements/shared/theme_satire.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/theme_school.png.import
++++ b/assets/ui/project_elements/shared/theme_school.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/theme_superhero.png.import
++++ b/assets/ui/project_elements/shared/theme_superhero.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/theme_surreal.png.import
++++ b/assets/ui/project_elements/shared/theme_surreal.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/theme_underground.png.import
++++ b/assets/ui/project_elements/shared/theme_underground.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/theme_wholesome.png.import
++++ b/assets/ui/project_elements/shared/theme_wholesome.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1
+--- a/assets/ui/project_elements/shared/theme_workplace.png.import
++++ b/assets/ui/project_elements/shared/theme_workplace.png.import
+@@ -36,5 +36,5 @@
+ process/normal_map_invert_y=false
+ process/hdr_as_srgb=false
+ process/hdr_clamp_exposure=false
+-process/size_limit=0
++process/size_limit=512
+ detect_3d/compress_to=1

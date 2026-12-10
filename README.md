@@ -14,6 +14,6 @@ Public portfolio at [pokericabra.com](https://pokericabra.com/).
 
 Game policies, data deletion, `app-ads.txt`, and `CNAME` remain in place. The market-data updater remains removed. Drawply source and licensing: [jasonz2008/drawply](https://github.com/jasonz2008/drawply).
 
-To regenerate the Clicker demo, apply [its browser performance patch](tools/web-player/indie-clicker-performance.patch) to the original web-demo source before exporting the game pack. The browser version caches the fixed-camera garage view and refreshes it when the room or window changes. Keyboard feedback and collectible rewards use the live interface.
+To regenerate the Clicker demo, apply [its web export patch](tools/web-player/indie-clicker-performance.patch) to the original web-demo source and reimport the project textures before exporting. The fixed-camera garage caches its background and the developer’s typing poses separately. Project element icons use the original atlas dimensions.
 
 The root design system lives in `DESIGN.md`; route-specific notes live in `docs/design/`. Media provenance and publishing boundaries are in `ASSETS.md`.
