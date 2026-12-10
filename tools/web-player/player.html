@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101619">
+  <title>{{TITLE}}</title>
+  <link rel="icon" href="/assets/brand.svg">
+  <link rel="stylesheet" href="/play/player/player.css">
+</head>
+<body>
+  <canvas id="canvas" tabindex="0" aria-label="{{TITLE}}"></canvas>
+  <main class="boot" id="boot">
+    <a id="return" href="/#{{ID}}"><span aria-hidden="true">←</span> <span id="back-label">Portfolio</span></a>
+    <div class="stage">
+      <img class="cover" src="{{ART}}" alt="" fetchpriority="high">
+      <h1>{{TITLE}}</h1>
+      <progress id="progress" aria-label="Download progress" max="1" value="0"></progress>
+      <div class="reading"><span id="state" role="status">Loading game…</span><span id="bytes"></span></div>
+      <button id="retry" type="button" hidden>Retry</button>
+      <noscript>请启用 JavaScript 以试玩。 Enable JavaScript to play.</noscript>
+    </div>
+  </main>
+  <script type="application/json" id="game-config">{{CONFIG}}</script>
+  <script defer src="{{RUNTIME}}.js"></script>
+  <script defer src="/play/player/player.js"></script>
+</body>
+</html>

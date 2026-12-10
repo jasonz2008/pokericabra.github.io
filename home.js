@@ -64,7 +64,8 @@
     const title = element('game-title');
     title.textContent = game.name;
     title.classList.toggle('long-title', game.name.length > 14);
-    element('game-status').replaceChildren(Object.assign(document.createElement('span'),{ariaHidden:'true'}),document.createTextNode(game.status));
+    const size = game.downloadMB ? (chinese ? ` · 首次试玩约 ${game.downloadMB} MB` : ` · First play ~${game.downloadMB} MB`) : '';
+    element('game-status').replaceChildren(Object.assign(document.createElement('span'),{ariaHidden:'true'}),document.createTextNode(game.status + size));
     element('game-description').textContent = game.description;
     images.art.alt = game.artAlt;
     const thumbnail = document.getElementById('game-tab-' + id).querySelector('img');

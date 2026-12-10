@@ -10,7 +10,7 @@ Public portfolio at [pokericabra.com](https://pokericabra.com/).
 
 ## Publishing
 
-`.github/workflows/market-pages.yml` deploys on pushes to `main` and manual dispatch. It publishes the named root files, `assets/`, `drawply/`, `zh/`, `play/dotleaf/`, and `play/demos/`. Existing game URLs redirect to their HTML5 demos. The full game exports stay in the repository. Keep private material outside the published directories.
+`.github/workflows/market-pages.yml` deploys on pushes to `main` and manual dispatch. It publishes the named root files, `assets/`, `drawply/`, `zh/`, and Dotleaf. `tools/stage_web_games.py` stages the original browser demos from their compact packs, shares a compressed runtime across compatible Godot exports, and redirects previous `/play/demos/` links. One More Game uses its original web implementation with externalized art. Keep private material outside the published directories.
 
 Game policies, data deletion, `app-ads.txt`, and `CNAME` remain in place. The market-data updater remains removed. Drawply source and licensing: [jasonz2008/drawply](https://github.com/jasonz2008/drawply).
 
