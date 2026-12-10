@@ -21,18 +21,55 @@
  renderer/rendering_method="gl_compatibility"
 --- a/common/ui/GarageOfficeView.gd
 +++ b/common/ui/GarageOfficeView.gd
-@@ -17,6 +17,10 @@
- ]
+@@ -6,28 +6,20 @@
+ signal furniture_library_requested
+ const RESULTS = preload("res://common/office3d/GarageResults3D.gd")
+ const WORK_ACTIVITY = preload("res://common/office3d/WorkActivity.gd")
+-const LEVEL_UP_ROOM_FX = preload("res://common/ui/LevelUpRoomFX.gd")
+ const ERA_LOOK = preload("res://common/office3d/EraLook.gd")
+ const VIGNETTE_SHADER = preload("res://common/office3d/garage_vignette.gdshader")
+-const DESK_BURST = preload("res://common/office3d/DeskBurst.gd")
+-const ROOM_CANVAS_SHADERS: Array[Shader] = [
+-	preload("res://common/ui/glob_rainbow.gdshader"),
+-	preload("res://assets/ui/project_button_shimmer.gdshader"),
+-	preload("res://common/ui/focus_lines.gdshader"),
+-]
  var _property_id := ""
- var _warmed_room_id := 0
-+const ROOM_FRAME_INTERVAL := 1.0 / 30.0
+-var _warmed_room_id := 0
 +const ROOM_MAX_RESOLUTION := 960.0
-+var _room_frame_elapsed := 0.0
 +var _room_render_paused := false
++var _seated_appearance: Array = []
  var garage: GarageScene3D
  var feedback: Control
- var _contact_desk: DeveloperDesk3D
-@@ -76,12 +80,12 @@
+-var _contact_desk: DeveloperDesk3D
+ var results: Node3D
+ var viewport_3d: SubViewport
+ var _viewport_display: TextureRect
+ var _vignette: ColorRect
+-var _desk_burst: Control
+ var _vignette_year := 0
+ var _framing_rect := Rect2()
+-var _camera_controls: HBoxContainer
+ var _edit_bar: HBoxContainer
+ var _edit_panel: PanelContainer
+ var _done_button: Button
+@@ -51,13 +43,10 @@
+ var _work_activity = WORK_ACTIVITY.new()
+ var _presentation_blocked := false
+ var presentation_work_count := 0
+-var _level_up_fx: LEVEL_UP_ROOM_FX
+-var _level_fx_session: PlayerStats
+ var _collectibles_presenter_id := 0
+ var _last_collectibles_revision := -1
+-func set_idle_bob(amount: float) -> void:
+-	if garage == null: return
+-	for desk in garage.seating_order(): desk.set_idle_bob(amount)
++func set_idle_bob(_amount: float) -> void:
++	pass
+ 
+ func _ready() -> void:
+ 	mouse_filter = Control.MOUSE_FILTER_STOP
+@@ -76,12 +65,12 @@
  	viewport_3d.name = "GarageViewport"
  	viewport_3d.own_world_3d = true
  	viewport_3d.transparent_bg = true
@@ -47,17 +84,127 @@
  	viewport_3d.handle_input_locally = false
  	_viewport_display.add_child(viewport_3d)
  	_viewport_display.texture = viewport_3d.get_texture()
-@@ -114,7 +118,8 @@
- func _warm_up_shaders() -> void:
- 	if DisplayServer.get_name() == "headless" or garage == null: return
- 	if _warmed_room_id == garage.get_instance_id(): return
+@@ -92,7 +81,8 @@
+ 	feedback = preload("res://common/ui/WorkFeedback.gd").new()
+ 	feedback.office = self
+ 	add_child(feedback)
+-	_bind_active_workstation(garage.workstation)
++	Prefs.player_hair_changed.connect(func(_style: String) -> void: _refresh_room())
++	GameSession.date_changed.connect(_on_date_changed)
+ 	resized.connect(_on_resized)
+ 	get_viewport().size_changed.connect(_on_resized, CONNECT_DEFERRED)
+ 	_on_resized()
+@@ -101,44 +91,35 @@
+ func _build_room() -> void:
+ 	_property_id = GameSession.properties.active
+ 	garage = _create_office_scene()
++	garage.process_mode = Node.PROCESS_MODE_DISABLED
+ 	viewport_3d.add_child(garage)
+-	_attach_level_up_fx()
++	garage.camera_moved.connect(_refresh_room)
+ 	results = RESULTS.new()
+ 	results.garage = garage
++	results.process_mode = Node.PROCESS_MODE_ALWAYS
+ 	garage.add_child(results)
++	# Floor rewards animate and receive input independently of the cached 3D view.
++	results._layer.reparent(self, false)
+ 	results.collected.connect(func(entry: Dictionary, at: Vector2) -> void: result_glob_collected.emit(entry, at))
+ 	results.queue_changed.connect(func(waiting: int) -> void: glob_queue_changed.emit(waiting))
+-	_attach_desk_burst()
+-	garage.active_workstation_changed.connect(_bind_active_workstation)
+-	_warm_up_shaders.call_deferred()
+-func _warm_up_shaders() -> void:
+-	if DisplayServer.get_name() == "headless" or garage == null: return
+-	if _warmed_room_id == garage.get_instance_id(): return
 -	if viewport_3d.render_target_update_mode == SubViewport.UPDATE_DISABLED: return
-+	if _room_render_paused: return
-+	viewport_3d.render_target_update_mode = SubViewport.UPDATE_ONCE
- 	_warmed_room_id = garage.get_instance_id()
- 	_level_up_fx.warm_up()
- 	if garage.workstation != null:
-@@ -278,8 +283,11 @@
+-	_warmed_room_id = garage.get_instance_id()
+-	_level_up_fx.warm_up()
+-	if garage.workstation != null:
+-		garage.workstation.warm_up_stuck_mark()
+-		garage.workstation.warm_up_hand_afterimage()
+-	var probes: Array[ColorRect] = []
+-	for shader in ROOM_CANVAS_SHADERS:
+-		var probe := ColorRect.new()
+-		probe.size = Vector2.ONE
+-		probe.color = Color(0, 0, 0, 0)
+-		probe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+-		probe.material = ShaderMaterial.new()
+-		probe.material.shader = shader
+-		viewport_3d.add_child(probe)
+-		probes.append(probe)
+-	await RenderingServer.frame_post_draw
+-	for probe in probes: probe.queue_free()
+-func _attach_desk_burst() -> void:
+-	_desk_burst = DESK_BURST.new()
+-	_desk_burst.garage = garage
+-	garage.add_child(_desk_burst)
+-func burst_at_keyboard(strength := 1.0) -> void:
+-	if _desk_burst != null and is_instance_valid(_desk_burst):
+-		_desk_burst.burst(strength)
++
++
++func _refresh_room() -> void:
++	if viewport_3d != null and not _room_render_paused:
++		viewport_3d.render_target_update_mode = SubViewport.UPDATE_ONCE
++
++
++func _on_date_changed() -> void:
++	if garage != null and GameSession.era_year() != _vignette_year:
++		garage.apply_era_look()
++		_sync_vignette_era()
++		_refresh_room()
++
++
++func burst_at_keyboard(_strength := 1.0) -> void:
++	pass
++
++
+ func _build_vignette() -> void:
+ 	_vignette = ColorRect.new()
+ 	_vignette.name = "GarageVignette"
+@@ -163,20 +144,6 @@
+ 
+ 
+ func _build_controls() -> void:
+-	_camera_controls = HBoxContainer.new()
+-	_camera_controls.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+-	_camera_controls.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+-	_camera_controls.offset_left = -290
+-	_camera_controls.offset_right = -8
+-	_camera_controls.offset_top = 8
+-	_camera_controls.offset_bottom = 52
+-	_camera_controls.add_theme_constant_override("separation", 5)
+-	add_child(_camera_controls)
+-	_button(_camera_controls, "−", "Zoom out", func() -> void: _zoom_camera(1.12))
+-	_button(_camera_controls, "+", "Zoom in", func() -> void: _zoom_camera(1.0 / 1.12))
+-	_button(_camera_controls, "Center", "Fit the office", func() -> void:
+-		garage.reset_camera()
+-		results.reflow())
+ 	_edit_margin = MarginContainer.new()
+ 	_edit_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ 	add_child(_edit_margin)
+@@ -208,7 +175,6 @@
+ 	ClassicPalette.apply_button(_move_button, ClassicPalette.Tone.ACCENT, ClassicPalette.RADIUS_CONTROL, Vector2(12, 6))
+ 	ClassicPalette.apply_button(_place_button, ClassicPalette.Tone.ACCENT, ClassicPalette.RADIUS_CONTROL, Vector2(12, 6))
+ 	_edit_panel.hide()
+-	_camera_controls.item_rect_changed.connect(_layout_edit_bar)
+ 	_layout_edit_bar()
+ 
+ 
+@@ -216,10 +182,8 @@
+ 	if _edit_margin == null: return
+ 	var frame := _framing_rect if _framing_rect.size.x > 0 else Rect2(Vector2.ZERO, size)
+ 	var width := _edit_bar.get_combined_minimum_size().x
+-	var camera_rect := _camera_controls.get_global_rect()
+-	var right := minf(frame.end.x - 8.0, camera_rect.end.x - global_position.x)
+-	_edit_margin.position = Vector2(maxf(frame.position.x + 8.0, right - width),
+-		camera_rect.end.y - global_position.y + 8.0)
++	_edit_margin.position = Vector2(maxf(frame.position.x + 8.0, frame.end.x - width - 8.0),
++		frame.position.y + 8.0)
+ 	_edit_margin.size = Vector2(width, 44)
+ 
+ 
+@@ -278,8 +242,12 @@
  	var logical_size := Vector2i(size.round()).max(Vector2i(2, 2))
  	if viewport_3d.size_2d_override != logical_size:
  		viewport_3d.size_2d_override = logical_size
@@ -68,33 +215,310 @@
 +	var buffer_size := Vector2i((Vector2(native_size) * render_scale).round()).max(Vector2i(2, 2))
 +	if viewport_3d.size != buffer_size:
 +		viewport_3d.size = buffer_size
++		_refresh_room()
  
  
  func _draw() -> void:
-@@ -399,6 +407,11 @@
- 	if _player_desk() != null:
- 		_player_desk().reset_activity()
+@@ -290,9 +258,6 @@
+ 	workers = list
+ 	if garage == null:
+ 		return
+-	if _level_fx_session != GameSession.player_stats:
+-		cancel_level_up()
+-		_level_fx_session = GameSession.player_stats
+ 	var furniture_count: int = garage.furniture.items.size()
+ 	garage.sync_desks()
+ 	if garage.furniture.items.size() != furniture_count: results.reflow()
+@@ -309,12 +274,14 @@
+ 		var station_id: String = garage._desk_station_ids[index]
+ 		if status_by_station.has(station_id):
+ 			var desk: DeveloperDesk3D = garage.desks[index]
++			if desk._stuck != bool(status_by_station[station_id][1]): _refresh_room()
+ 			desk.set_meta("staff_can_work", bool(status_by_station[station_id][0]))
+ 			desk.set_stuck(bool(status_by_station[station_id][1]))
+ func _seat_workers() -> void:
+ 	if workers.is_empty():
+ 		return # No staffing data yet; leave the diorama as it stands.
+ 	var seats: Array[DeveloperDesk3D] = garage.seating_order()
++	var appearance: Array = []
+ 	var by_station: Dictionary = {}
+ 	for worker in workers:
+ 		if worker.has("workstation_id"): by_station[str(worker.workstation_id)] = worker
+@@ -324,6 +291,9 @@
+ 		var station_id := garage._desk_station_ids[station_index]
+ 		var worker: Dictionary = by_station.get(station_id, {}) if not by_station.is_empty() else (workers[index] if index < workers.size() else {})
+ 		var occupied := not worker.is_empty()
++		desk.set_process(false)
++		appearance.append([station_id, occupied, desk.get_meta("keyboard_equipment_key", ""),
++			worker.get("appearance", {}), worker.get("stuck", false)])
+ 		desk.set_character_visible(occupied)
+ 		if not occupied:
+ 			desk.reset_activity()
+@@ -335,31 +305,21 @@
+ 			desk.use_player_appearance()
+ 		else:
+ 			desk.set_appearance(worker.get("appearance", {}))
+-func _bind_active_workstation(desk: DeveloperDesk3D) -> void:
+-	if feedback == null: return
+-	var handler := Callable(feedback, "contact")
+-	if is_instance_valid(_contact_desk) and _contact_desk.is_connected("key_contact", handler):
+-		_contact_desk.disconnect("key_contact", handler)
+-	_contact_desk = desk
+-	if is_instance_valid(desk): desk.connect("key_contact", handler)
++	if appearance != _seated_appearance:
++		_seated_appearance = appearance.duplicate(true)
++		_refresh_room()
+ 
+ 
+ func set_unlocked_slots(value: int) -> void:
+ 	unlocked_slots = value
+ 
+ 
+-func notify_accepted_work(amount := -1.0, result: Dictionary = {}) -> void:
++func notify_accepted_work(amount := -1.0, _result: Dictionary = {}) -> void:
+ 	if _presentation_blocked:
+ 		return
+ 	presentation_work_count += 1
+-	garage.catalog_work_accepted(presentation_work_count, result)
+ 	feedback.hit(amount)
+ 	_work_activity.accept_work()
+-	if garage != null:
+-		var seats: Array[DeveloperDesk3D] = garage.seating_order()
+-		for index in mini(seats.size(), workers.size()):
+-			if index == 0 or bool(seats[index].get_meta("staff_can_work", false)):
+-				seats[index].accept_work(Prefs.reduce_motion)
+ 
+ 
+ func play_typing() -> void:
+@@ -370,41 +330,27 @@
+ 	return _work_activity.is_working()
+ 
+ 
+-func play_success(playback_speed := 1.0) -> void:
+-	if not _presentation_blocked and _player_desk() != null:
+-		_player_desk().reset_activity()
+-		_player_desk().request_success(playback_speed)
+-	if is_instance_valid(_desk_burst): _desk_burst.celebrate(playback_speed)
+-
+-
+-func _attach_level_up_fx() -> void:
+-	_level_fx_session = GameSession.player_stats
+-	_level_up_fx = LEVEL_UP_ROOM_FX.new()
+-	_level_up_fx.camera = garage.camera
+-	garage.add_child(_level_up_fx)
++func play_success(_playback_speed := 1.0) -> void:
++	pass
+ 
+ 
+ func play_level_up() -> void:
+-	if is_instance_valid(_level_up_fx): _level_up_fx.play()
++	pass
+ 
+ 
+ func cancel_level_up() -> void:
+-	if is_instance_valid(_level_up_fx): _level_up_fx.reset()
++	pass
+ 
+ 
+ func set_presentation_blocked(value: bool) -> void:
+-	set_idle_bob(0.0)
+ 	_presentation_blocked = value
+ 	_work_activity.set_blocked(value)
+-	if _player_desk() != null:
+-		_player_desk().reset_activity()
++
++
  func _process(delta: float) -> void:
-+	if not _room_render_paused and is_visible_in_tree():
-+		_room_frame_elapsed += delta
-+		if _room_frame_elapsed >= ROOM_FRAME_INTERVAL:
-+			_room_frame_elapsed = fmod(_room_frame_elapsed, ROOM_FRAME_INTERVAL)
-+			viewport_3d.render_target_update_mode = SubViewport.UPDATE_ONCE
  	_work_activity.advance(delta)
- 	if garage != null: garage.apply_era_look()
- 	_sync_vignette_era()
-@@ -710,8 +723,9 @@
+-	if garage != null: garage.apply_era_look()
+-	_sync_vignette_era()
+-	if _player_desk() != null:
+-		_player_desk().set_typing_activity(_work_activity.is_working(),
+-			_work_activity.intensity, Prefs.reduce_motion)
++
++
+ func _player_desk() -> DeveloperDesk3D:
+ 	return null if garage == null else garage.workstation
+ func sync_collectibles(entries: Array[Dictionary], revision := -1) -> void:
+@@ -469,10 +415,12 @@
+ 		return
+ 	var picked: String = garage.furniture.pick(garage.camera, at)
+ 	if not picked.is_empty() and _editing_blocked(): return
++	var had_selection := not _selected.is_empty()
+ 	_selected = picked
+ 	_edit_panel.visible = not _selected.is_empty()
+ 	if _selected.is_empty():
+ 		garage.clear_move_preview()
++		if had_selection: _refresh_room()
+ 		return
+ 	_show_selection_details()
+ 	_move_button.show()
+@@ -481,6 +429,7 @@
+ 	_layout_edit_bar()
+ 	var node: Node3D = garage.furniture.items[_selected].node
+ 	garage.set_move_preview(_selected, node.position)
++	_refresh_room()
+ 
+ 
+ func _start_move() -> void:
+@@ -506,7 +455,9 @@
+ 	if point == null:
+ 		return
+ 	var floor_position: Vector3 = point
+-	_candidate = garage.furniture.snap_position(_selected, Vector3(floor_position.x, _original.y, floor_position.z))
++	var snapped: Vector3 = garage.furniture.snap_position(_selected, Vector3(floor_position.x, _original.y, floor_position.z))
++	if snapped == _candidate: return
++	_candidate = snapped
+ 	_show_candidate()
+ 
+ 
+@@ -516,6 +467,7 @@
+ 	_placement_error = garage.furniture.placement_error(_selected, _candidate)
+ 	if _placement_error.is_empty(): _placement_error = results.placement_error()
+ 	garage.set_move_preview(_selected, _candidate, _placement_error)
++	_refresh_room()
+ 	_place_button.disabled = not _placement_error.is_empty()
+ 	_place_button.tooltip_text = "Click to place · Esc cancels" if _placement_error.is_empty() else _placement_error
+ 
+@@ -529,12 +481,14 @@
+ 	_moving = false
+ 	_selected = ""
+ 	garage.clear_move_preview()
++	_refresh_room()
+ 	_edit_panel.hide()
+ 	GameSession.store_garage_layout(garage.furniture.snapshot())
+ 	results.reflow()
+ 
+ 
+ func _cancel_move() -> void:
++	if not _selected.is_empty(): _refresh_room()
+ 	if _moving and not _selected.is_empty():
+ 		garage.furniture.items[_selected].node.position = _original
+ 		garage.furniture.items[_selected].node.rotation.y = _original_rotation
+@@ -561,15 +515,11 @@
+ 		accept_event()
+ 		return
+ 	if event is InputEventMouseButton:
+-		if event.button_index == MOUSE_BUTTON_WHEEL_UP and event.pressed:
+-			_zoom_camera(1.0 / 1.12)
+-		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN and event.pressed:
+-			_zoom_camera(1.12)
+-		elif event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_MIDDLE]:
++		if event.button_index == MOUSE_BUTTON_LEFT:
+ 			if event.pressed:
+ 				_press_at = event.position
+ 				_pressed = true
+-				_dragging = event.button_index == MOUSE_BUTTON_MIDDLE
++				_dragging = false
+ 			else:
+ 				if _pressed and not _dragging and event.button_index == MOUSE_BUTTON_LEFT:
+ 					_click(event.position)
+@@ -583,8 +533,9 @@
+ 		if _pressed and event.position.distance_to(_press_at) > 6:
+ 			_dragging = true
+ 		if _dragging:
+-			_pan_camera(event.relative)
+-		elif _moving:
++			accept_event()
++			return
++		if _moving:
+ 			_update_candidate(event.position)
+ 		elif not _collect_at(event.position):
+ 			mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if results.floor_count == 0 and not garage.furniture.pick(garage.camera, event.position).is_empty() else Control.CURSOR_ARROW
+@@ -605,27 +556,13 @@
+ 			_touches.erase(event.index)
+ 		accept_event()
+ 	elif event is InputEventScreenDrag:
+-		if _touches.size() == 2 and _touches.has(event.index):
+-			var ids := _touches.keys()
+-			var other: Vector2 = _touches[ids[0] if ids[1] == event.index else ids[1]]
+-			var before: Vector2 = _touches[event.index]
+-			var old_distance := before.distance_to(other)
+-			var new_distance: float = event.position.distance_to(other)
+-			if old_distance > 8 and new_distance > 8:
+-				_zoom_camera(old_distance / new_distance)
+-		elif event.position.distance_to(_press_at) > 6:
++		if not _multi_touch and event.position.distance_to(_press_at) > 6:
+ 			_dragging = true
+ 			if _moving:
+ 				_update_candidate(event.position)
+-			else:
+-				_pan_camera(event.relative)
+ 		_touches[event.index] = event.position
+ 		accept_event()
+-	elif event is InputEventMagnifyGesture:
+-		_zoom_camera(1.0 / maxf(0.1, event.factor))
+-		accept_event()
+-	elif event is InputEventPanGesture:
+-		_pan_camera(event.delta * 15)
++	elif event is InputEventMagnifyGesture or event is InputEventPanGesture:
+ 		accept_event()
+ 	elif event is InputEventKey and event.pressed:
+ 		if event.keycode == KEY_ESCAPE:
+@@ -655,20 +592,9 @@
+ 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
+ 		set_presentation_blocked(false)
+ 	elif what == NOTIFICATION_EXIT_TREE:
+-		cancel_level_up()
+ 		_work_activity.reset()
+ 		if _player_desk() != null:
+ 			_player_desk().reset_activity()
+-
+-
+-func _pan_camera(relative: Vector2) -> void:
+-	garage.pan_pixels(relative, size.y)
+-	results.reflow()
+-
+-
+-func _zoom_camera(factor: float) -> void:
+-	garage.zoom_by(factor)
+-	results.reflow()
+ 
+ 
+ func _rotate_selected() -> void:
+@@ -698,6 +624,7 @@
+ 		return
+ 	node.position = proposed
+ 	garage.set_move_preview(_selected, proposed)
++	_refresh_room()
+ 	_show_selection_details()
+ 	GameSession.store_garage_layout(garage.furniture.snapshot())
+ 	results.reflow()
+@@ -710,15 +637,16 @@
  
  func set_render_paused(paused: bool) -> void:
  	if viewport_3d == null: return
 -	viewport_3d.render_target_update_mode = SubViewport.UPDATE_DISABLED if paused \
 -		else SubViewport.UPDATE_ALWAYS
+-	if not paused: _warm_up_shaders.call_deferred()
++	if _room_render_paused == paused: return
 +	_room_render_paused = paused
-+	_room_frame_elapsed = 0.0
 +	viewport_3d.render_target_update_mode = SubViewport.UPDATE_DISABLED if paused else SubViewport.UPDATE_ONCE
- 	if not paused: _warm_up_shaders.call_deferred()
  
  
+ func add_furniture_from_catalog(asset_id: String) -> Dictionary:
+ 	if _editing_blocked(): return {"ok":false, "message":"Collect all floor globs before arranging furniture."}
+ 	var result: Dictionary = garage.add_catalog_furniture(asset_id)
+ 	if bool(result.get("ok", false)):
++		_refresh_room()
+ 		_selected = str(result.instance_id)
+ 		_show_selection_details()
+ 		_edit_panel.show()
+@@ -733,7 +661,8 @@
+ 	if _selected.is_empty() or _editing_blocked(): return
+ 	var node: Node3D = garage.furniture.items[_selected].node
+ 	var result: Dictionary = garage.set_catalog_furniture_state(_selected, float(node.get_meta("catalog_pose", 0.0)) < 0.5)
+-	if not bool(result.get("ok", false)): edit_notice_requested.emit(str(result.get("message", "Cannot adjust here.")))
++	if bool(result.get("ok", false)): _refresh_room()
++	else: edit_notice_requested.emit(str(result.get("message", "Cannot adjust here.")))
+ 	results.reflow()
+ 
+ func _remove_selected() -> void:
+@@ -741,3 +670,4 @@
+ 	var removed_id := _selected
+ 	_cancel_move()
+ 	garage.remove_catalog_furniture(removed_id)
++	_refresh_room()
 --- a/common/office3d/SuburbanYard3D.gd
 +++ b/common/office3d/SuburbanYard3D.gd
 @@ -71,8 +71,8 @@
@@ -155,6 +579,26 @@
  	sun.name = "OutdoorSun"
  	sun.shadow_enabled = true
  	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+@@ -293,8 +314,8 @@
+ 	return ("snow" if winter else "rain") if roll < 23 else "cloudy" if roll < 46 else "clear"
+ 
+ func update_time(delta: float) -> void:
+-	var hour := fposmod(GameSession.visual_calendar_hour(),24.0)
+-	current_weather = weather_at(GameSession.calendar_hour) if weather_override.is_empty() else weather_override
++	var hour := 12.0
++	current_weather = "clear"
+ 	daylight = daylight_at(hour)
+ 	var overcast := current_weather != "clear"
+ 	sun.rotation_degrees = Vector3(lerpf(-18,-65,daylight),-35+(hour-12)*7,0)
+@@ -320,8 +341,6 @@
+ 		p.y = 6.0-fposmod(p.y+_motion*(0.75 if current_weather == "snow" else 7.0),6.3)
+ 		particles.multimesh.set_instance_transform(i,Transform3D(Basis.IDENTITY,p))
+ 
+-func _process(delta: float) -> void:
+-	update_time(delta)
+ 
+ func _precipitation_meshes() -> void:
+ 	var rng := RandomNumberGenerator.new()
 --- a/common/office3d/OfficeMeshKit.gd
 +++ b/common/office3d/OfficeMeshKit.gd
 @@ -52,7 +52,7 @@
@@ -183,3 +627,141 @@
  
  var _press_tween: Tween
  var _pointer_key := -1
+--- a/common/office3d/GarageScene3D.gd
++++ b/common/office3d/GarageScene3D.gd
+@@ -39,8 +39,6 @@
+ var _target := Vector3.ZERO
+ var _room_size := Vector2.ONE
+ var _room_depth := 1.0
+-var _pan := Vector3.ZERO
+-var _zoom := 1.0
+ var _view_size := Vector2(1700, 1000)
+ var _framing_rect := Rect2()
+ const CAMERA_OFFSET := Vector3(10, 9, 13)
+@@ -225,11 +223,13 @@
+ 
+ 
+ func resize_view(view_size: Vector2) -> void:
++	if _view_size == view_size.max(Vector2.ONE): return
+ 	_view_size = view_size.max(Vector2.ONE)
+ 	_update_camera()
+ 
+ 
+ func set_framing_rect(rect: Rect2) -> void:
++	if _framing_rect == rect: return
+ 	_framing_rect = rect
+ 	_update_camera()
+ 
+@@ -238,68 +238,15 @@
+ 	return _framing_rect if _framing_rect.has_area() else Rect2(Vector2.ZERO, _view_size)
+ 
+ 
+-func pan_pixels(relative: Vector2, view_height: float) -> void:
+-	if camera == null:
+-		return
+-	var world_per_pixel := camera.size / maxf(1.0, view_height)
+-	var right := camera.global_basis.x
+-	var up := camera.global_basis.y
+-	right.y = 0
+-	up.y = 0
+-	_pan -= (right.normalized() * relative.x + up.normalized() * relative.y / -0.72) * world_per_pixel
+-	_pan.x = clampf(_pan.x, furniture.floor_area.position.x + 0.6, furniture.floor_area.end.x - 0.6)
+-	_pan.z = clampf(_pan.z, furniture.floor_area.position.y + 0.2, furniture.floor_area.end.y - 0.2)
+-	_update_camera()
+-
+-
+-func zoom_by(factor: float) -> void:
+-	_zoom = clampf(_zoom * factor, 0.58, 1.5)
+-	_update_camera()
+-
+-
+-func reset_camera() -> void:
+-	_pan = Vector3.ZERO
+-	_zoom = 1.0
+-	_update_camera()
+-const SHAKE_STEP := 0.025
+-var _shake_amount := 0.0
+-var _shake_offset := Vector2.ZERO
+-var _shake_clock := 0.0
+-
+-
+-func shake(amount := 0.6, seconds := 0.35) -> void:
+-	if Prefs.reduce_motion or camera == null:
+-		return
+-	_shake_amount = maxf(_shake_amount, clampf(amount, 0.0, 2.0))
+-	_shake_decay = maxf(0.05, seconds)
+-	set_process(true)
+-
+-
+-var _shake_decay := 0.35
+-
+-
+-func _process(delta: float) -> void:
+-	if _shake_amount <= 0.0:
+-		if _shake_offset != Vector2.ZERO:
+-			_shake_offset = Vector2.ZERO
+-			_update_camera()
+-		set_process(false)
+-		return
+-	_shake_amount = maxf(0.0, _shake_amount - delta / _shake_decay)
+-	_shake_clock += delta
+-	if _shake_clock >= SHAKE_STEP:
+-		_shake_clock = 0.0
+-		var reach: float = _shake_amount * camera.size * 0.035 * Prefs.screen_shake_scale()
+-		_shake_offset = Vector2(randf_range(-reach, reach), randf_range(-reach, reach))
+-		_update_camera()
++func shake(_amount := 0.6, _seconds := 0.35) -> void:
++	pass
+ 
+ 
+ func _update_camera() -> void:
+-	configure_camera(camera, _zoom, _pan)
+-	if camera != null and _shake_offset != Vector2.ZERO:
+-		camera.h_offset += _shake_offset.x
+-		camera.v_offset += _shake_offset.y
++	configure_camera(camera)
+ 	camera_moved.emit()
++
++
+ func configure_camera(view_camera: Camera3D, zoom := 1.0, pan := Vector3.ZERO) -> void:
+ 	if view_camera == null or not view_camera.is_inside_tree():
+ 		return
+@@ -848,7 +795,7 @@
+ 				blocked = "Clear the objects above this work surface before adjusting it."
+ 	node.set_pose(before, false)
+ 	if not blocked.is_empty(): return {"ok": false, "message": blocked}
+-	node.set_pose(1.0 if deployed else 0.0)
++	node.set_pose(1.0 if deployed else 0.0, false)
+ 	GameSession.store_garage_layout(furniture.snapshot())
+ 	return {"ok": true, "message": "Furniture adjusted."}
+ 
+--- a/common/ui/MainScreen.gd
++++ b/common/ui/MainScreen.gd
+@@ -71,27 +71,6 @@
+ var _stat_flight: StatPointFlight
+ var _completion_blocker: Control
+ var _deadline_review_project_id := -1
+-var _idle_bob_clock := 0.0
+-
+-func _process(delta:float)->void:
+-	_advance_idle_bob(delta)
+-
+-func _advance_idle_bob(delta:float)->void:
+-	if _stage==null or _stage.office==null or _dock==null or _dock._keyboard==null:return
+-	var keyboard: Variant = _dock._keyboard
+-	if Prefs.reduce_motion:
+-		_stage.office.set_idle_bob(0.0);keyboard.set_idle_bob(0.0)
+-		return
+-	if GameSession.start_screen_pending or GameSession.tutorial_paused or GameSession._work_clock_blocked \
+-			or not GameSession.work_window_active() or GameSession.is_game_over:return
+-	_idle_bob_clock=fposmod(_idle_bob_clock+maxf(0.0,delta),0.5)
+-	var quiet:float=Time.get_unix_time_from_system()-GameSession._last_tap_wall
+-	var entering:float=clampf((quiet-GameSession.TAP_ACTIVITY_SECONDS)/0.25,0.0,1.0)
+-	var recovering:bool=quiet>=GameSession.RECOVERY_DELAY_SECONDS and GameSession.player_fatigue>0.0
+-	var amount:float=(1.0-cos(_idle_bob_clock*TAU/0.5))*0.5*entering*(0.5 if recovering else 1.0)
+-	_stage.office.set_idle_bob(amount)
+-	keyboard.set_idle_bob(-8.0*amount)
+-
+ 
+ func _ready() -> void:
+ 	_apply_content_scale()
